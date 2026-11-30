@@ -5,7 +5,7 @@ import { ReliefPaper } from "@/components/ui/relief-paper";
 import { SiteNav } from "@/components/ui/site-nav";
 import { Snow } from "@/components/ui/snow";
 import { HeadingSmear } from "@/components/ui/heading-smear";
-import { PlasterLogo } from "@/components/ui/plaster-logo";
+import { SiteFooter } from "@/components/ui/site-footer";
 import { CartDrawer } from "@/components/ui/cart-drawer";
 
 const jost = Jost({ subsets: ["latin", "cyrillic"], variable: "--font-jost", display: "swap" });
@@ -50,8 +50,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ReliefPaper className="fixed inset-0 -z-10" />
         <SiteNav />
         {children}
-        {/* подпись дома — гипсовый барельеф MDM */}
-        <PlasterLogo />
+        {/* подвал: гипсовый барельеф MDM, как заказать, доставка, контакты */}
+        <SiteFooter />
         <Snow />
         {/* корзина — панель справа, открывается из меню и из окна аромата */}
         <CartDrawer />

@@ -10,7 +10,7 @@ import { relief, type ReliefJob, type ReliefMap } from "./plaster-map";
 
 /**
  * Подпись дома в конце каждой страницы — гипсовый барельеф «MDM» прямо в бумаге сайта:
- * три буквы выступают из стены (D лежит поверх обеих M), ниже вырезано «MAISON DE MARI» — чётким слоем, как высокая печать.
+ * три буквы выступают из стены (D лежит поверх обеих M), ниже — золотая сияющая надпись «MAISON DE MARI» (по ней изредка пробегает блик).
  * Карта высоты строится один раз из шрифта (Gilda Display) на процессоре: размытие даёт мягкие скруглённые края,
  * из неё — наклон поверхности и затенение в углублениях. Свет и короткие тени считает видеокарта.
  * Холст прозрачный: ровная стена не рисуется вовсе, видны только тени и блики — поэтому барельеф
@@ -139,32 +139,59 @@ function layoutJob(w: number, h: number, family: string): ReliefJob {
 }
 
 /**
- * Надпись — отдельным чётким слоем в полном разрешении экрана, как высокая печать на гипсе:
- * светлая кромка под буквой (нижний край выемки ловит свет), сама буква — с тенью по верхнему краю внутри.
+ * Надпись — отдельным чётким слоем в полном разрешении экрана: золото с тёплым ореолом (сияет на светлой и тёмной стене);
+ * sweep 0…1 — где сейчас бежит блик (вне 0…1 — блика нет).
  */
-function drawWord(cv: HTMLCanvasElement, family: string, dark: boolean) {
+type Word = ReturnType<typeof layout>;
+function drawWord(cv: HTMLCanvasElement, m: Word, dark: boolean, sweep = -1) {
   const w = cv.width;
   const h = cv.height;
-  const m = layout(w, h, family);
   const c = cv.getContext("2d")!;
   c.clearRect(0, 0, w, h);
-  const px = Math.max(1, m.wordCap / 14); // сдвиг кромок: ~1 px на обычном экране, больше на чётком
-  const put = (ctx: CanvasRenderingContext2D, color: string, dy: number) => {
-    ctx.fillStyle = color;
-    m.chars.forEach(({ ch, x }) => ctx.fillText(ch, x, m.wordY + dy));
-  };
   c.font = m.wordFont;
-  // светлая кромка снизу
-  put(c, dark ? "rgba(255,248,236,0.16)" : "rgba(255,255,255,0.95)", px);
-  // буква: тёмная тень по верху, ниже — дно выемки
+  const put = (ctx: CanvasRenderingContext2D) => m.chars.forEach(({ ch, x }) => ctx.fillText(ch, x, m.wordY));
+  const top = m.wordY - m.wordCap;
+  const gold = (ctx: CanvasRenderingContext2D) => {
+    const g = ctx.createLinearGradient(0, top, 0, m.wordY);
+    if (dark) {
+      g.addColorStop(0, "#f1dba4");
+      g.addColorStop(0.55, "#d4b072");
+      g.addColorStop(1, "#a8823f");
+    } else {
+      g.addColorStop(0, "#d6b36f");
+      g.addColorStop(0.55, "#a98338");
+      g.addColorStop(1, "#7f5d24");
+    }
+    return g;
+  };
+  // ореол: тёплое свечение вокруг букв
+  c.save();
+  c.shadowColor = dark ? "rgba(236,200,128,0.62)" : "rgba(214,170,92,0.55)";
+  c.shadowBlur = m.wordCap * (dark ? 0.9 : 0.7);
+  c.fillStyle = gold(c);
+  put(c);
+  put(c); // второй проход — свечение плотнее
+  c.restore();
+  // сами буквы — чистое золото поверх ореола, с бликом
   const layer = document.createElement("canvas");
   layer.width = w;
   layer.height = h;
   const l = layer.getContext("2d")!;
   l.font = m.wordFont;
-  put(l, dark ? "rgba(0,0,0,0.7)" : "rgba(92,80,66,0.78)", 0);
-  l.globalCompositeOperation = "source-atop";
-  put(l, dark ? "rgba(12,11,10,0.42)" : "rgba(150,138,122,0.72)", px);
+  l.fillStyle = gold(l);
+  put(l);
+  if (sweep >= 0 && sweep <= 1) {
+    // косая полоса света проходит слева направо
+    const span = m.chars[m.chars.length - 1].x - m.chars[0].x + m.wordCap * 2;
+    const x = m.chars[0].x - m.wordCap * 3 + (span + m.wordCap * 6) * sweep;
+    const band = l.createLinearGradient(x - m.wordCap * 2, top, x + m.wordCap * 2, m.wordY + m.wordCap * 0.6);
+    band.addColorStop(0, "rgba(255,250,235,0)");
+    band.addColorStop(0.5, "rgba(255,250,235,0.95)");
+    band.addColorStop(1, "rgba(255,250,235,0)");
+    l.globalCompositeOperation = "source-atop";
+    l.fillStyle = band;
+    l.fillRect(0, top - m.wordCap, w, m.wordCap * 3);
+  }
   c.drawImage(layer, 0, 0);
 }
 
@@ -228,11 +255,35 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
     word.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0";
     let family = "serif";
     const isDark = () => document.documentElement.dataset.theme === "dark";
+    let wordM: Word | null = null;
     const paintWord = () => {
       const r = Math.min(window.devicePixelRatio || 1, 3);
       word.width = Math.round(el.clientWidth * r);
       word.height = Math.round(el.clientHeight * r);
-      drawWord(word, family, isDark());
+      wordM = layout(word.width, word.height, family);
+      drawWord(word, wordM, isDark());
+    };
+    // блик по золоту: раз в ~7 с, ~1,3 с; только пока надпись видна и буквы вышли из стены
+    let shineT = 0;
+    let shineRaf = 0;
+    const shine = () => {
+      window.clearTimeout(shineT);
+      if (reduce || disposed) return;
+      shineT = window.setTimeout(() => {
+        if (!wordM || !visible || isCovered() || state.lift < 0.95) return shine();
+        const t0 = performance.now();
+        const step = (now: number) => {
+          const k = Math.min(1, (now - t0) / 1300);
+          const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; // мягко в начале и в конце
+          if (wordM) drawWord(word, wordM, isDark(), e);
+          if (k < 1) shineRaf = requestAnimationFrame(step);
+          else {
+            if (wordM) drawWord(word, wordM, isDark());
+            shine();
+          }
+        };
+        shineRaf = requestAnimationFrame(step);
+      }, 2600 + Math.random() * 4600);
     };
     let disposed = false;
     let visible = false;
@@ -340,6 +391,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
       renderer.setPixelRatio(1);
       renderer.setSize(W, H, false);
       paintWord();
+      shine();
       draw();
       rise();
     };
@@ -425,6 +477,8 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
       offCover();
       window.clearTimeout(rt);
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(shineRaf);
+      window.clearTimeout(shineT);
       gsap.killTweensOf(state);
       window.removeEventListener("pointermove", onPointer);
       offTouch();
@@ -441,7 +495,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
   }, []);
 
   return (
-    <footer className={`overflow-x-clip px-4 pb-14 pt-6 sm:pb-20 ${className}`}>
+    <div className={`overflow-x-clip px-4 pb-12 pt-6 sm:pb-16 ${className}`}>
       <p className="sr-only">Maison De Mari</p>
       <div ref={ref} aria-hidden className="relative mx-auto aspect-[2/1] w-full max-w-[980px]">
         {/* под монограммой — ровная стена: цветочный рельеф фона (на телефоне он виден всегда) мягко уходит в стороны */}
@@ -450,7 +504,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
           <p className="absolute inset-0 grid place-items-center font-[family-name:var(--font-gilda)] text-[clamp(4rem,18vw,11rem)] leading-none text-ink/10">MDM</p>
         )}
       </div>
-    </footer>
+    </div>
   );
 }
 
