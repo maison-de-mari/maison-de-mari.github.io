@@ -132,8 +132,10 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
     const textures: THREE.Texture[] = [];
     const load = () => {
       const loader = new THREE.TextureLoader();
+      // узкий экран (телефон): листы 1080 px — по ширине экрана хватает, а весят на треть меньше
+      const small = window.innerWidth * (window.devicePixelRatio || 1) <= 1240;
       SHEETS.forEach((src, i) =>
-        loader.load(BASE + src, (t) => {
+        loader.load(BASE + (small ? src.replace("/relief/", "/relief/m/") : src), (t) => {
           t.flipY = false; // строки сверху вниз
           t.colorSpace = THREE.NoColorSpace; // значения как есть — это не цвет, а «во сколько раз темнее бумаги»
           t.minFilter = THREE.LinearMipmapLinearFilter;

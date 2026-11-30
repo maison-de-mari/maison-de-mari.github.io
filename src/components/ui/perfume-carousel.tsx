@@ -193,6 +193,15 @@ export function PerfumeCarousel({
       onKeyDown={onKey}
       className="relative isolate h-[max(640px,100svh)] w-full overflow-hidden text-ink select-none"
     >
+      {/* пока витрина грузится — тихий силуэт кольца: два волосяных овала мягко «дышат», с появлением воды растворяются */}
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute left-1/2 top-[57%] aspect-[2.3/1] w-[min(90vw,1060px)] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-1000 ${ready ? "opacity-0" : "opacity-100"}`}
+      >
+        <div className={`absolute inset-0 rounded-[50%] border border-gold/35 ${ready ? "" : "motion-safe:animate-[ring-breathe_2.6s_ease-in-out_infinite]"}`} />
+        <div className={`absolute inset-[12%] rounded-[50%] border border-ink/10 ${ready ? "" : "motion-safe:animate-[ring-breathe_2.6s_ease-in-out_0.4s_infinite]"}`} />
+        <div className="absolute inset-[3%] rounded-[50%] bg-[radial-gradient(closest-side,transparent_80%,color-mix(in_srgb,var(--color-card)_70%,transparent)_92%,transparent)]" />
+      </div>
       <div ref={host} className={`absolute inset-0 transition-opacity duration-1000 ${ready ? "opacity-100" : "opacity-0"}`} />
 
       {/* шапка — общая, закреплённая: SiteNav */}
