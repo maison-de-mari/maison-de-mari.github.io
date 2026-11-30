@@ -1,15 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Jost, Pinyon_Script, Tinos } from "next/font/google";
+import { Gilda_Display, Jost, Pinyon_Script, Tinos } from "next/font/google";
 import "./globals.css";
 import { ReliefPaper } from "@/components/ui/relief-paper";
 import { SiteNav } from "@/components/ui/site-nav";
 import { Snow } from "@/components/ui/snow";
 import { CursorGlow } from "@/components/ui/cursor-glow";
 import { HeadingSmear } from "@/components/ui/heading-smear";
+import { PlasterLogo } from "@/components/ui/plaster-logo";
 
 const jost = Jost({ subsets: ["latin", "cyrillic"], variable: "--font-jost", display: "swap" });
 // заголовки — классический Times (как PS Times на immersive-g.com): системный Times New Roman, а где его нет (Android) — Tinos
 const serif = Tinos({ subsets: ["latin", "cyrillic"], weight: "400", variable: "--font-tinos", display: "swap", preload: false });
+// буквы гипсовой монограммы MDM в конце страниц — только латиница, грузится, когда до неё дошли
+const gilda = Gilda_Display({ subsets: ["latin"], weight: "400", variable: "--font-gilda", display: "swap", preload: false });
 const script = Pinyon_Script({ subsets: ["latin"], weight: "400", variable: "--font-pinyon", display: "swap" });
 
 const THEME_SCRIPT = `try{if(localStorage.getItem("mdm-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
@@ -37,7 +40,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru" className={`${jost.variable} ${serif.variable} ${script.variable}`} suppressHydrationWarning>
+    <html lang="ru" className={`${jost.variable} ${serif.variable} ${script.variable} ${gilda.variable}`} suppressHydrationWarning>
       <head>
         {/* тема — до первой отрисовки, чтобы тёмная не мигала светлой */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
@@ -47,6 +50,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ReliefPaper className="fixed inset-0 -z-10" />
         <SiteNav />
         {children}
+        {/* подпись дома — гипсовый барельеф MDM */}
+        <PlasterLogo />
         <Snow />
         <CursorGlow />
         <HeadingSmear />
