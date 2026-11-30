@@ -44,7 +44,7 @@ uniform vec2 lamp;     // лампа над стеной — точка экра
 uniform float live;    // сила «живого» света: 0 — свет стоит
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // чуть размытая выборка (смещение мип-уровня) — сглаживает фотофактуру до гладкого гипса
-float sheet(float i, vec2 uv){ return i < 0.5 ? texture2D(r0, uv, 1.6).r : i < 1.5 ? texture2D(r1, uv, 1.6).r : texture2D(r2, uv, 1.6).r; }
+float sheet(float i, vec2 uv){ return i < 0.5 ? texture2D(r0, uv, 0.8).r : i < 1.5 ? texture2D(r1, uv, 0.8).r : texture2D(r2, uv, 0.8).r; }
 void main(){
   vec2 fc = gl_FragCoord.xy / dpr;               // в CSS-пикселях, как страница
   float sy = res.y - fc.y;                          // точка экрана, сверху вниз
@@ -54,6 +54,7 @@ void main(){
   float v = sheet(i, uv);
   float dr = 0.45 + v * 0.8 - 1.0;                  // отклонение от ровной бумаги
   dr = sign(dr) * max(abs(dr) - 0.025, 0.0);        // мелкое зерно стены снимка — в ровную стену
+  if (dr > 0.0) dr *= 0.3;                          // гипс матовый: светлее стены почти не бывает — без бликов и свечения
   float ratio = 1.0 + dr * soft;
   if (live > 0.001) {
     // наклон лепестков и листьев — по перепадам яркости снимка (через 3 текселя, слабые гасим — стена гладкая)
@@ -63,7 +64,7 @@ void main(){
     g *= smoothstep(0.03, 0.12, length(g));
     vec3 n = normalize(vec3(-g * 4.0, 1.0));
     vec3 L = normalize(vec3(lamp.x - fc.x, lamp.y - sy, 420.0));
-    float lit = clamp(dot(n, L) / L.z, 0.78, 1.25);
+    float lit = clamp(dot(n, L) / L.z, 0.8, 1.04);  // матовый гипс: лампа даёт тень на дальней стороне, а не блеск
     ratio *= mix(1.0, lit, live);
   }
   vec3 col = paper(paperC, ratio);

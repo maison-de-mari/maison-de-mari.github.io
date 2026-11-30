@@ -63,7 +63,7 @@ void main(){
     float a = min(0.6, -d * kS);
     gl_FragColor = vec4(shadeC * a, a);
   } else {
-    float a = min(0.55, d * kH);
+    float a = min(0.3, d * kH); // гипс матовый — блик на грани лёгкий, без свечения
     gl_FragColor = vec4(vec3(a), a);
   }
 }`;
@@ -258,7 +258,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
     const themeK = () => {
       const dark = document.documentElement.dataset.theme === "dark";
       uniforms.kS.value = dark ? 1.3 : 0.95;
-      uniforms.kH.value = dark ? 0.5 : 2.4;
+      uniforms.kH.value = dark ? 0.4 : 1.2;
       uniforms.shadeC.value.set(...((dark ? [0.05, 0.045, 0.04] : [0.45, 0.4, 0.34]) as [number, number, number]));
     };
     themeK();
