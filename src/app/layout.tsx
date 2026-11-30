@@ -4,7 +4,6 @@ import "./globals.css";
 import { ReliefPaper } from "@/components/ui/relief-paper";
 import { SiteNav } from "@/components/ui/site-nav";
 import { Snow } from "@/components/ui/snow";
-import { CursorGlow } from "@/components/ui/cursor-glow";
 import { HeadingSmear } from "@/components/ui/heading-smear";
 import { PlasterLogo } from "@/components/ui/plaster-logo";
 
@@ -53,7 +52,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* подпись дома — гипсовый барельеф MDM */}
         <PlasterLogo />
         <Snow />
-        <CursorGlow />
         <HeadingSmear />
       </body>
     </html>
