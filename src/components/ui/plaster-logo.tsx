@@ -14,9 +14,10 @@ import { relief, type ReliefJob, type ReliefMap } from "./plaster-map";
  * из неё — наклон поверхности и затенение в углублениях. Свет и короткие тени считает видеокарта.
  * Холст прозрачный: ровная стена не рисуется вовсе, видны только тени и блики — поэтому барельеф
  * сам подстраивается под светлую и тёмную бумагу и под рельеф фона.
- * Появление (раз за визит): свет опускается от фронтального (рельефа не видно) к скользящему — буквы проступают из стены;
- * при «уменьшить движение» — без движения света, рельеф просто мягко проявляется.
- * С мышью свет мягко идёт от курсора, как лампа вдоль стены. Кадры — только пока свет движется.
+ * Буквы по-настоящему выходят из стены: растёт высота рельефа (наклон граней, тени, затенение — вместе с ней);
+ * когда подпись уходит из кадра — уходят обратно в стену, при возвращении выходят снова.
+ * Свет — всегда сверху (снизу освещённый выпуклый рельеф глаз читает как вдавленный); с мышью он лишь
+ * мягко смещается влево-вправо за курсором, как лампа над стеной. Кадры — только пока что-то движется.
  */
 
 const vertexShader = /* glsl */ `
@@ -30,7 +31,7 @@ uniform sampler2D map;   // r,g — наклон; b — высота; a — за
 uniform vec2 texel;
 uniform vec3 L;          // направление на свет (x вправо, y вниз, z к зрителю)
 uniform float slope;     // насколько поднимается луч за шаг тени (в единицах высоты карты)
-uniform float reveal;    // 0 — ровная стена, 1 — барельеф проявлен
+uniform float lift;      // 0 — буквы ушли в стену (ровная стена), 1 — вышли полностью
 uniform float kS;        // сила теней
 uniform float kH;        // сила бликов
 uniform vec3 shadeC;     // цвет тени (тёплый)
@@ -39,7 +40,9 @@ void main(){
   vec2 tc = vec2(vUv.x, 1.0 - vUv.y);
   vec4 t = texture2D(map, tc);
   vec2 nxy = (floor(t.rg * 255.0 + 0.5) - 128.0) / 127.0;
-  vec3 n = vec3(nxy, sqrt(max(0.0, 1.0 - dot(nxy, nxy))));
+  // наклон поверхности растёт вместе с высотой букв
+  vec2 g = nxy / max(sqrt(max(0.0, 1.0 - dot(nxy, nxy))), 0.05);
+  vec3 n = normalize(vec3(g * lift, 1.0));
   float s = max(dot(n, L), 0.0) / L.z;              // ровная стена = 1
   // короткая мягкая тень от букв: идём к свету и смотрим, не выше ли рельеф луча
   float h0 = t.b;
@@ -48,10 +51,10 @@ void main(){
   for (int i = 1; i <= 14; i++) {
     float fi = float(i);
     float h = texture2D(map, tc + dir * fi).b;
-    sh = min(sh, 1.0 - clamp((h - h0 - slope * fi) * 9.0, 0.0, 1.0) * (1.0 - fi / 18.0));
+    sh = min(sh, 1.0 - clamp(((h - h0) * lift - slope * fi) * 9.0, 0.0, 1.0) * (1.0 - fi / 18.0));
   }
-  float ao = mix(1.0, t.a, reveal);
-  float v = mix(1.0, s * mix(1.0, sh, 0.4), reveal) * ao;
+  float ao = mix(1.0, t.a, lift);
+  float v = s * mix(1.0, sh, 0.4) * ao;
   // гипсовое зерно — только на самом рельефе (ровная стена остаётся прозрачной), убирает ступеньки света
   v += (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.01 * min(1.0, abs(v - 1.0) * 40.0);
   float d = v - 1.0;
@@ -172,9 +175,9 @@ function computeRelief(job: ReliefJob): Promise<ReliefMap> {
   });
 }
 
-const EL_FLAT = 1.35; // рад ≈ 77° — свет почти спереди, рельефа не видно
-const EL_LOW = 0.5; // рад ≈ 29° — скользящий свет
+const EL = 0.5; // рад ≈ 29° — скользящий свет
 const AZ_REST = Math.atan2(-0.75, -0.66); // свет сверху слева, как на снимке
+const AZ_SWAY = 0.95; // за курсором свет ходит от «сверху слева» до «сверху справа» (±54° от прямо сверху), но никогда не снизу
 
 export function PlasterLogo({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -194,17 +197,17 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
     let built = 0; // ширина, под которую построена карта
     let gen = 0; // номер построения: при смене размера прежнее бросаем
     let depthPx = 1;
-    // «меньше движения»: свет не опускается, рельеф просто мягко проступает на месте
-    const state = { reveal: 0, el: reduce ? EL_LOW : EL_FLAT, az: AZ_REST };
+    const state = { lift: 0, az: AZ_REST };
     const want = { az: AZ_REST };
-    let revealed = false;
+    let ratio = 0; // какая доля подписи в кадре
+    let out = true; // буквы в стене (или уходят в неё)
 
     const uniforms = {
       map: { value: null as THREE.Texture | null },
       texel: { value: new THREE.Vector2(1, 1) },
       L: { value: new THREE.Vector3(0, 0, 1) },
       slope: { value: 0 },
-      reveal: { value: state.reveal },
+      lift: { value: 0 },
       kS: { value: 1 },
       kH: { value: 3 },
       shadeC: { value: new THREE.Vector3(0.24, 0.17, 0.1) },
@@ -226,11 +229,11 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
 
     const draw = () => {
       if (!renderer || !tex || disposed) return;
-      const c = Math.cos(state.el);
-      uniforms.L.value.set(Math.cos(state.az) * c, Math.sin(state.az) * c, Math.sin(state.el));
+      const c = Math.cos(EL);
+      uniforms.L.value.set(Math.cos(state.az) * c, Math.sin(state.az) * c, Math.sin(EL));
       // за шаг тени (2 текселя) луч поднимается на tan(угла) · 2 px; в единицах карты (1.6 высоты = 255)
-      uniforms.slope.value = (Math.tan(state.el) * 2) / (depthPx * 1.6);
-      uniforms.reveal.value = state.reveal;
+      uniforms.slope.value = (Math.tan(EL) * 2) / (depthPx * 1.6);
+      uniforms.lift.value = state.lift;
       renderer.render(scene, camera);
     };
 
@@ -291,15 +294,20 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
       renderer.setPixelRatio(1);
       renderer.setSize(W, H, false);
       draw();
-      maybeReveal();
+      rise();
     };
 
-    const maybeReveal = () => {
-      if (revealed || !tex || !visible) return;
-      revealed = true;
-      // свет опускается — буквы проступают из стены
-      // редкое событие (раз за визит) — можно медленнее интерфейса; ease-out: рельеф виден сразу и спокойно «садится»
-      gsap.to(state, reduce ? { reveal: 1, duration: 0.6, ease: "power1.out", onUpdate: draw } : { reveal: 1, el: EL_LOW, duration: 1.8, ease: "expo.out", onUpdate: draw });
+    // буквы выходят из стены — когда подпись заметно в кадре; tween перехватывает текущую высоту, если уход не закончился
+    const rise = () => {
+      if (!out || !tex || ratio < 0.35) return;
+      out = false;
+      gsap.to(state, { lift: 1, duration: reduce ? 0.6 : 2.4, ease: reduce ? "power1.out" : "power2.out", overwrite: true, onUpdate: draw });
+    };
+    // подпись уходит из кадра — буквы уходят обратно в стену (при «меньше движения» остаются)
+    const sink = () => {
+      if (out || reduce || ratio > 0.1) return;
+      out = true;
+      gsap.to(state, { lift: 0, duration: 0.9, ease: "power2.out", overwrite: true, onUpdate: draw });
     };
 
     // строим заранее, когда до подписи осталось немного прокрутки; проявляем, когда она в кадре
@@ -317,25 +325,23 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
     const seen = new IntersectionObserver(
       ([e]) => {
         visible = e.isIntersecting;
-        if (visible) {
-          maybeReveal();
-          kick();
-        }
+        ratio = e.isIntersecting ? e.intersectionRatio : 0;
+        rise();
+        sink();
+        if (visible) kick();
       },
-      { threshold: 0.35 },
+      { threshold: [0, 0.1, 0.35] },
     );
     seen.observe(el);
 
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || !visible || !tex) return;
       const r = el.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height * 0.42;
-      const dx = e.clientX - cx;
-      const dy = e.clientY - cy;
-      // курсор далеко — свет возвращается в привычное положение
-      if (Math.hypot(dx / r.width, dy / r.height) > 1.1) want.az = AZ_REST;
-      else want.az = Math.atan2(dy, dx);
+      const dx = (e.clientX - (r.left + r.width / 2)) / (r.width * 0.6);
+      const dy = (e.clientY - (r.top + r.height * 0.42)) / r.height;
+      // свет над стеной идёт за курсором только по горизонтали; курсор далеко — возвращается в привычное положение
+      if (Math.hypot(dx, dy) > 1.6) want.az = AZ_REST;
+      else want.az = -Math.PI / 2 + Math.max(-1, Math.min(1, dx)) * AZ_SWAY;
       kick();
     };
     if (mouse) window.addEventListener("pointermove", onPointer, { passive: true });
