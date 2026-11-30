@@ -4,7 +4,6 @@ import { isCovered } from "@/lib/cover";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { cssColor, onTheme } from "@/lib/theme";
-import { onTouchLight } from "@/lib/touch-light";
 
 /**
  * Фон всего сайта — матовая бумага, под которой спрятан гипсовый барельеф на всю высоту страницы:
@@ -13,7 +12,8 @@ import { onTouchLight } from "@/lib/touch-light";
  * сверху и снизу — плавный переход в ровную бумагу, поэтому стыков не видно.
  * В покое — ровная бумага. Рельеф проступает только вокруг курсора мыши; когда мышь замирает,
  * он ещё немного держится и медленно тает (~4 с). Проявленное место привязано к странице: прокрутка ничего не проявляет.
- * На телефоне (нет мыши) и при «уменьшить движение» — без проявления: картинка рельефа просто стоит на фоне, мягко,
+ * На телефоне и планшете (нет мыши) рельефа нет — только ровная бумага: снимки и WebGL не грузятся.
+ * С мышью, но при «уменьшить движение» — без проявления: картинка рельефа просто стоит на фоне, мягко,
  * и едет с прокруткой (параллакс). Кадры — только пока мышь двигается и рельеф тает, или при прокрутке.
  */
 
@@ -92,10 +92,10 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
     if (!el) return;
     // без мыши рельеф не нужен — только бумага
     // нет мыши или просили меньше движения — рельеф стоит, без проявления под курсором
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const stillMode = !window.matchMedia("(hover: hover) and (pointer: fine)").matches || reduced;
-    // телефон: рельеф виден целиком, а лампа ходит от пальца, наклона и прокрутки (при «меньше движения» — нет)
-    const touchLive = stillMode && !reduced;
+    // телефон и планшет (нет мыши): без рельефа — только ровная бумага (фон блока); снимки и WebGL не грузим
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    // с мышью, но просили меньше движения — рельеф стоит мягкой картинкой, без проявления под курсором
+    const stillMode = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
     // телефон: картинка видна целиком — рисуем чётче (до 2×); с мышью рельеф мягкий, хватает 1×
@@ -131,12 +131,11 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       fade: { value: 1 },
       paperC: { value: rgb(cssColor("--color-paper") || "#f1efea") },
       lift: { value: 0 },
-      // картинка рельефа стоит целиком только при «меньше движения»; иначе цветы видны лишь там, где провели мышью или пальцем
-      still: { value: reduced ? 0.62 : 0 },
+      still: { value: stillMode ? 0.62 : 0 },
       dpr: { value: dpr },
       tx: { value: new THREE.Vector2(1 / 2560, 1 / 4551) },
       lamp: { value: new THREE.Vector2(-9999, -9999) },
-      live: { value: stillMode ? (touchLive ? 0.5 : 0) : 0.6 },
+      live: { value: stillMode ? 0 : 0.6 },
     };
     uniforms.lift.value = document.documentElement.dataset.theme === "dark" ? 0.09 : 0;
     const scene = new THREE.Scene();
@@ -145,12 +144,8 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
     const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader });
     scene.add(new THREE.Mesh(geometry, material));
 
-    // телефон: лампа над верхним краем экрана, по горизонтали плавно догоняет цель
-    let lampX = window.innerWidth / 2;
-    let lampT = lampX;
     const draw = () => {
       uniforms.scroll.value = window.scrollY * DEPTH;
-      if (touchLive) uniforms.lamp.value.set(lampX, window.scrollY * DEPTH);
       maskTex.needsUpdate = true;
       renderer.render(scene, camera);
     };
@@ -201,9 +196,9 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
     let raf = 0;
     let prev = 0;
     const brush = (x: number, y: number) => {
-      const r = stillMode ? 17 : 26; // ≈ 100 px под пальцем на телефоне, ≈ 160 px под мышью
+      const r = 26; // ≈ 160 px на экране
       const gr = mx.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, `rgba(255,255,255,${stillMode ? 0.5 : 0.3})`); // палец проходит быстрее и реже — кисть плотнее
+      gr.addColorStop(0, "rgba(255,255,255,0.3)");
       gr.addColorStop(1, "rgba(255,255,255,0)");
       mx.fillStyle = gr;
       mx.fillRect(x - r, y - r, r * 2, r * 2);
@@ -247,11 +242,6 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       lastClient = { x: e.clientX, y: e.clientY };
       stroke(e.clientX, e.clientY);
     };
-    // телефон: рельеф проявляется под пальцем (и когда палец листает страницу)
-    const onTouch = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (t) stroke(t.clientX, t.clientY);
-    };
     // мазок рельефа в точке экрана
     const stroke = (cx: number, cy: number) => {
       if (loaded < SHEETS.length || isCovered()) return;
@@ -279,10 +269,6 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       if (!raf) raf = requestAnimationFrame(tick);
     };
     if (!stillMode) window.addEventListener("pointermove", onPointer, { passive: true });
-    else if (!reduced) {
-      window.addEventListener("touchstart", onTouch, { passive: true });
-      window.addEventListener("touchmove", onTouch, { passive: true });
-    }
 
     // прокрутка: только перерисовать (рельеф едет со страницей), ничего не проявляя
     let sraf = 0;
@@ -322,23 +308,6 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       traf = requestAnimationFrame(step);
     });
 
-    let lraf = 0;
-    let lprev = 0;
-    const lampStep = (now: number) => {
-      lraf = 0;
-      const dt = lprev ? Math.min(0.05, (now - lprev) / 1000) : 1 / 60;
-      lprev = now;
-      lampX += (lampT - lampX) * (1 - Math.exp(-dt * 5));
-      draw();
-      if (Math.abs(lampT - lampX) > 0.5 && !isCovered()) lraf = requestAnimationFrame(lampStep);
-      else lprev = 0;
-    };
-    const offTouch = touchLive
-      ? onTouchLight((x) => {
-          lampT = window.innerWidth * (0.5 + x * 0.7);
-          if (!lraf && !isCovered()) lraf = requestAnimationFrame(lampStep);
-        })
-      : () => {};
 
     const ro = new ResizeObserver(resize);
     ro.observe(el);
@@ -350,14 +319,10 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       window.clearTimeout(idleId);
       cancelAnimationFrame(raf);
       cancelAnimationFrame(sraf);
-      cancelAnimationFrame(lraf);
-      offTouch();
       ro.disconnect();
       offTheme();
       cancelAnimationFrame(traf);
       window.removeEventListener("pointermove", onPointer);
-      window.removeEventListener("touchstart", onTouch);
-      window.removeEventListener("touchmove", onTouch);
       window.removeEventListener("scroll", onScroll);
       el.removeChild(renderer.domElement);
       renderer.dispose();
