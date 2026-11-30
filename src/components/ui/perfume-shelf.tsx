@@ -16,7 +16,7 @@ import { ChevronLeft, Minus, Plus } from "lucide-react";
 import { aromas as ALL, FRONT_ONLY, minSum, minUsd, type AromaWithImages } from "@/data/aromas";
 import { DETAILS, NOTE, type Note } from "@/data/notes";
 import { MOODS, MOOD_OF, MOOD_TITLE } from "@/data/moods";
-import { cart, sum, useCart } from "@/lib/cart";
+import { cart, cartPanel, sum, useCart } from "@/lib/cart";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -397,9 +397,11 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
     animate(spin, Math.round(projected), { type: "spring", bounce: 0, duration: 0.9, velocity });
   };
 
+  // уже в корзине — кнопка открывает корзину; иначе кладёт выбранное количество
   const add = () => {
     if (!variant) return;
-    for (let i = 0; i < qty; i++) if (!cart.has(a.slug, variant.label)) cart.toggle({ slug: a.slug, label: variant.label, price: variant.price });
+    if (inCart) return cartPanel.open();
+    cart.add({ slug: a.slug, label: variant.label, price: variant.price }, qty);
   };
 
   const sections: [string, React.ReactNode][] = [
@@ -574,7 +576,7 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
                   {/* золото заливает кнопку снизу при наведении */}
                   {!inCart && <span aria-hidden className="absolute inset-0 translate-y-full bg-[linear-gradient(180deg,#d4b072,#a57d3c)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0" />}
                   <span className="relative" aria-live="polite">
-                    {inCart ? "В корзине" : `В корзину · ${sum(variant.price * qty)}`}
+                    {inCart ? "В корзине · открыть" : `В корзину · ${sum(variant.price * qty)}`}
                   </span>
                 </button>
               </motion.div>

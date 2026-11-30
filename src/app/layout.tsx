@@ -6,6 +6,7 @@ import { SiteNav } from "@/components/ui/site-nav";
 import { Snow } from "@/components/ui/snow";
 import { HeadingSmear } from "@/components/ui/heading-smear";
 import { PlasterLogo } from "@/components/ui/plaster-logo";
+import { CartDrawer } from "@/components/ui/cart-drawer";
 
 const jost = Jost({ subsets: ["latin", "cyrillic"], variable: "--font-jost", display: "swap" });
 // заголовки — классический Times (как PS Times на immersive-g.com): системный Times New Roman, а где его нет (Android) — Tinos
@@ -52,6 +53,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* подпись дома — гипсовый барельеф MDM */}
         <PlasterLogo />
         <Snow />
+        {/* корзина — панель справа, открывается из меню и из окна аромата */}
+        <CartDrawer />
         <HeadingSmear />
       </body>
     </html>

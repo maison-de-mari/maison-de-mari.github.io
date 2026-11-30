@@ -441,7 +441,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
   }, []);
 
   return (
-    <footer className={`px-4 pb-14 pt-6 sm:pb-20 ${className}`}>
+    <footer className={`overflow-x-clip px-4 pb-14 pt-6 sm:pb-20 ${className}`}>
       <p className="sr-only">Maison De Mari</p>
       <div ref={ref} aria-hidden className="relative mx-auto aspect-[2/1] w-full max-w-[980px]">
         {/* под монограммой — ровная стена: цветочный рельеф фона (на телефоне он виден всегда) мягко уходит в стороны */}

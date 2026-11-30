@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useCart } from "@/lib/cart";
+import { cartPanel, countOf, useCart } from "@/lib/cart";
 import { setTheme, useTheme } from "@/lib/theme";
 import { MOODS, MOOD_TITLE, type Mood } from "@/data/moods";
 
@@ -91,7 +91,7 @@ export function SiteNav() {
         <a
           href={`${BASE}/`}
           onClick={(e) => (e.preventDefault(), go("top"))}
-          className="pointer-events-auto shrink-0 pt-2 font-script text-[1.08rem] leading-none text-gold min-[380px]:text-[1.3rem] min-[420px]:text-[1.5rem] sm:pt-1 sm:text-[2.4rem]"
+          className="pointer-events-auto shrink-0 pt-2 font-script text-[1.08rem] leading-none text-gold min-[360px]:text-[1.16rem] min-[400px]:text-[1.3rem] min-[420px]:text-[1.5rem] sm:pt-1 sm:text-[2.4rem]"
         >
           Maison De Mari
         </a>
@@ -240,16 +240,18 @@ function Count({ n }: { n: number }) {
 
 /** корзина на линейке: круглая кнопка с сумкой, число — золотым кружком на уголке */
 function CartButton() {
-  const n = useCart().length;
+  const n = countOf(useCart());
   return (
-    <motion.span
+    <motion.button
+      type="button"
+      onClick={() => cartPanel.open()}
       key={n}
       initial={false}
       animate={n ? { y: [0, -4, 1, 0] } : undefined}
       transition={{ duration: 0.6, ease: [0.3, 1.6, 0.5, 1] }}
-      aria-live="polite"
-      aria-label={`Корзина: ${n}`}
-      className="relative grid size-11 place-items-center rounded-full bg-card/85 shadow-[0_14px_30px_-18px_rgba(70,45,20,0.45)] ring-1 ring-ink/15 backdrop-blur-md"
+      aria-label={`Открыть корзину: ${n}`}
+      aria-haspopup="dialog"
+      className="relative grid size-11 place-items-center rounded-full bg-card/85 shadow-[0_14px_30px_-18px_rgba(70,45,20,0.45)] ring-1 ring-ink/15 backdrop-blur-md transition-colors hover:ring-gold/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
     >
       <svg aria-hidden viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M6 8h12l-1 12H7L6 8Z" />
@@ -258,28 +260,30 @@ function CartButton() {
       <span className="absolute -right-1.5 -top-1.5 scale-[0.8]">
         <Count n={n} />
       </span>
-    </motion.span>
+    </motion.button>
   );
 }
 
 function CartPill() {
-  const n = useCart().length;
+  const n = countOf(useCart());
   return (
-    <motion.span
+    <motion.button
+      type="button"
+      onClick={() => cartPanel.open()}
       key={n}
       initial={false}
       animate={n ? { y: [0, -4, 1, 0] } : undefined}
       transition={{ duration: 0.6, ease: [0.3, 1.6, 0.5, 1] }}
-      aria-live="polite"
-      aria-label={`Корзина: ${n}`}
-      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-card/85 pl-2 pr-1 ring-1 ring-ink/15"
+      aria-label={`Открыть корзину: ${n}`}
+      aria-haspopup="dialog"
+      className="relative inline-flex h-9 items-center gap-1.5 rounded-full bg-card/85 pl-2 pr-1 ring-1 ring-ink/15"
     >
       <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M6 8h12l-1 12H7L6 8Z" />
         <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
       </svg>
       <Count n={n} />
-    </motion.span>
+    </motion.button>
   );
 }
 
