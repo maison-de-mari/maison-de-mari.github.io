@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { gsap } from "gsap";
 import { isCovered, onCovered } from "@/lib/cover";
 import { onTheme } from "@/lib/theme";
+import { onTouchLight } from "@/lib/touch-light";
 import { relief, type ReliefJob, type ReliefMap } from "./plaster-map";
 
 /**
@@ -391,6 +392,14 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
       kick();
     };
     if (mouse) window.addEventListener("pointermove", onPointer, { passive: true });
+    // телефон: свет над буквами ходит от пальца, наклона и прокрутки — так же, как над цветами фона
+    const offTouch =
+      !mouse && !reduce
+        ? onTouchLight((x) => {
+            want.az = -Math.PI / 2 + x * AZ_SWAY;
+            kick();
+          })
+        : () => {};
 
     let rt = 0;
     const ro = new ResizeObserver(() => {
@@ -418,6 +427,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
       cancelAnimationFrame(raf);
       gsap.killTweensOf(state);
       window.removeEventListener("pointermove", onPointer);
+      offTouch();
       tex?.dispose();
       geometry.dispose();
       material.dispose();

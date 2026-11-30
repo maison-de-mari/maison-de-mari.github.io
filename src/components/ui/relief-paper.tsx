@@ -4,6 +4,7 @@ import { isCovered } from "@/lib/cover";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { cssColor, onTheme } from "@/lib/theme";
+import { onTouchLight } from "@/lib/touch-light";
 
 /**
  * Фон всего сайта — матовая бумага, под которой спрятан гипсовый барельеф на всю высоту страницы:
@@ -91,8 +92,10 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
     if (!el) return;
     // без мыши рельеф не нужен — только бумага
     // нет мыши или просили меньше движения — рельеф стоит, без проявления под курсором
-    const stillMode =
-      !window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stillMode = !window.matchMedia("(hover: hover) and (pointer: fine)").matches || reduced;
+    // телефон: рельеф виден целиком, а лампа ходит от пальца, наклона и прокрутки (при «меньше движения» — нет)
+    const touchLive = stillMode && !reduced;
 
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
     // телефон: картинка видна целиком — рисуем чётче (до 2×); с мышью рельеф мягкий, хватает 1×
@@ -132,7 +135,7 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       dpr: { value: dpr },
       tx: { value: new THREE.Vector2(1 / 2560, 1 / 4551) },
       lamp: { value: new THREE.Vector2(-9999, -9999) },
-      live: { value: stillMode ? 0 : 0.6 }, // телефон: снимок стоит как есть
+      live: { value: stillMode ? (touchLive ? 0.5 : 0) : 0.6 },
     };
     uniforms.lift.value = document.documentElement.dataset.theme === "dark" ? 0.09 : 0;
     const scene = new THREE.Scene();
@@ -141,8 +144,12 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
     const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader });
     scene.add(new THREE.Mesh(geometry, material));
 
+    // телефон: лампа над верхним краем экрана, по горизонтали плавно догоняет цель
+    let lampX = window.innerWidth / 2;
+    let lampT = lampX;
     const draw = () => {
       uniforms.scroll.value = window.scrollY * DEPTH;
+      if (touchLive) uniforms.lamp.value.set(lampX, window.scrollY * DEPTH);
       maskTex.needsUpdate = true;
       renderer.render(scene, camera);
     };
@@ -300,6 +307,24 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       traf = requestAnimationFrame(step);
     });
 
+    let lraf = 0;
+    let lprev = 0;
+    const lampStep = (now: number) => {
+      lraf = 0;
+      const dt = lprev ? Math.min(0.05, (now - lprev) / 1000) : 1 / 60;
+      lprev = now;
+      lampX += (lampT - lampX) * (1 - Math.exp(-dt * 5));
+      draw();
+      if (Math.abs(lampT - lampX) > 0.5 && !isCovered()) lraf = requestAnimationFrame(lampStep);
+      else lprev = 0;
+    };
+    const offTouch = touchLive
+      ? onTouchLight((x) => {
+          lampT = window.innerWidth * (0.5 + x * 0.7);
+          if (!lraf && !isCovered()) lraf = requestAnimationFrame(lampStep);
+        })
+      : () => {};
+
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     ro.observe(document.body);
@@ -310,6 +335,8 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       window.clearTimeout(idleId);
       cancelAnimationFrame(raf);
       cancelAnimationFrame(sraf);
+      cancelAnimationFrame(lraf);
+      offTouch();
       ro.disconnect();
       offTheme();
       cancelAnimationFrame(traf);
