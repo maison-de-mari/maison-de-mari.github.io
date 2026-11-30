@@ -1,5 +1,5 @@
 /**
- * Математика гипсового барельефа (plaster-logo.tsx): из масок букв — карта для шейдера.
+ * Математика гипсового барельефа (plaster-logo.tsx): из масок букв монограммы — карта для шейдера.
  * Без DOM: считается в отдельном потоке (plaster-map.worker.ts), а если воркеров нет — в основном.
  */
 
@@ -9,7 +9,6 @@ export type ReliefJob = {
   capH: number; // высота заглавной буквы монограммы, px
   mBase: Float32Array; // обе M
   mTop: Float32Array; // D — лежит поверх
-  mWord: Float32Array; // вырезанная надпись
 };
 
 export type ReliefMap = { data: Uint8Array; depth: number };
@@ -43,7 +42,7 @@ export function blur(src: Float32Array, w: number, h: number, r: number) {
 }
 
 /** карта: r,g — наклон поверхности; b — высота; a — затенение в углублениях */
-export function relief({ w, h, capH, mBase, mTop, mWord }: ReliefJob): ReliefMap {
+export function relief({ w, h, capH, mBase, mTop }: ReliefJob): ReliefMap {
   // профиль: узкое размытие → ровная грань с узкой фаской; широкое — лёгкая выпуклость тела буквы
   const r1 = capH * 0.009;
   const r2 = capH * 0.035;
@@ -59,10 +58,9 @@ export function relief({ w, h, capH, mBase, mTop, mWord }: ReliefJob): ReliefMap
   };
   const hB = prof(mBase);
   const hT = prof(mTop);
-  const hW = blur(mWord, w, h, Math.max(1, capH * 0.004));
   const H = new Float32Array(w * h);
-  // D чуть выше и лежит поверх обеих M; надпись — неглубоко вырезана
-  for (let i = 0; i < H.length; i++) H[i] = Math.max(hB[i], hT[i] * 1.12) - hW[i] * 0.16;
+  // D чуть выше и лежит поверх обеих M
+  for (let i = 0; i < H.length; i++) H[i] = Math.max(hB[i], hT[i] * 1.12);
 
   // затенение в углублениях: где вокруг в среднем выше, чем здесь
   const around = blur(H, w, h, capH * 0.06);
@@ -79,8 +77,7 @@ export function relief({ w, h, capH, mBase, mTop, mWord }: ReliefJob): ReliefMap
       data[i * 4] = Math.round(128 - (dx / l) * 127);
       data[i * 4 + 1] = Math.round(128 - (dy / l) * 127);
       data[i * 4 + 2] = Math.round(Math.min(1, Math.max(0, (H[i] + 0.4) / 1.6)) * 255);
-      // дно вырезанных букв чуть темнее: надпись читается при любом направлении света (иначе косая черта N пропадает)
-      data[i * 4 + 3] = Math.round(Math.max(0, 1 - Math.max(0, around[i] - H[i]) * 0.12 - hW[i] * 0.17) * 255);
+      data[i * 4 + 3] = Math.round(Math.max(0, 1 - Math.max(0, around[i] - H[i]) * 0.12) * 255);
     }
   }
   return { data, depth };

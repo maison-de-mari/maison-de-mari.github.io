@@ -9,7 +9,7 @@ import { relief, type ReliefJob, type ReliefMap } from "./plaster-map";
 
 /**
  * Подпись дома в конце каждой страницы — гипсовый барельеф «MDM» прямо в бумаге сайта:
- * три буквы выступают из стены (D лежит поверх обеих M), ниже вырезано «MAISON DE MARI».
+ * три буквы выступают из стены (D лежит поверх обеих M), ниже вырезано «MAISON DE MARI» — чётким слоем, как высокая печать.
  * Карта высоты строится один раз из шрифта (Gilda Display) на процессоре: размытие даёт мягкие скруглённые края,
  * из неё — наклон поверхности и затенение в углублениях. Свет и короткие тени считает видеокарта.
  * Холст прозрачный: ровная стена не рисуется вовсе, видны только тени и блики — поэтому барельеф
@@ -81,8 +81,8 @@ function maskOf(draw: (c: CanvasRenderingContext2D) => void, w: number, h: numbe
   return m;
 }
 
-/** раскладка букв и их маски для холста w×h (быстро; тяжёлый расчёт рельефа — в воркере) */
-function layoutJob(w: number, h: number, family: string): ReliefJob {
+/** раскладка подписи на холсте w×h: где стоят буквы монограммы и каждая буква надписи */
+function layout(w: number, h: number, family: string) {
   // монограмма занимает ширину холста с полями под тени
   const pad = w * 0.04;
   const probe = document.createElement("canvas").getContext("2d")!;
@@ -98,42 +98,73 @@ function layoutJob(w: number, h: number, family: string): ReliefJob {
   const size = (F * (w - pad * 2)) / total;
   const k = size / F;
   const capH = cap * k;
-  const top = h * 0.07;
-  const base = top + capH;
+  const base = h * 0.07 + capH;
   const x1 = pad;
   const x2 = x1 + (wm - ov1 * F) * k;
   const x3 = x2 + (wd - ov2 * F) * k;
-  const font = `400 ${size}px ${family}`;
 
+  // надпись: буквы разнесены на всю ширину монограммы
+  const wordCap = capH * 0.115;
+  const wordFont = `400 ${wordCap / (cap / F)}px ${family}`;
+  probe.font = wordFont;
+  const widths = [...WORD].map((ch) => probe.measureText(ch).width);
+  const sum = widths.reduce((a, x) => a + x, 0);
+  const left = x1 + wm * 0.04 * k;
+  const span = x3 + wm * k * 0.96 - left;
+  const gap = (span - sum) / (WORD.length - 1);
+  let x = left;
+  const chars = [...WORD].map((ch, i) => {
+    const at = x;
+    x += widths[i] + gap;
+    return { ch, x: at };
+  });
+  return { font: `400 ${size}px ${family}`, capH, base, x1, x2, x3, wordFont, wordCap, wordY: base + capH * 0.3 + wordCap, chars };
+}
+const WORD = "MAISON DE MARI";
+
+/** маски букв монограммы для карты рельефа (тяжёлый расчёт самого рельефа — в воркере) */
+function layoutJob(w: number, h: number, family: string): ReliefJob {
+  const m = layout(w, h, family);
   const mBase = maskOf((c) => {
-    c.font = font;
-    c.fillText("M", x1, base);
-    c.fillText("M", x3, base);
+    c.font = m.font;
+    c.fillText("M", m.x1, m.base);
+    c.fillText("M", m.x3, m.base);
   }, w, h);
   const mTop = maskOf((c) => {
-    c.font = font;
-    c.fillText("D", x2, base);
+    c.font = m.font;
+    c.fillText("D", m.x2, m.base);
   }, w, h);
+  return { w, h, capH: m.capH, mBase, mTop };
+}
 
-  // вырезанная надпись: буквы разнесены на всю ширину монограммы
-  const word = "MAISON DE MARI";
-  const ws = capH * 0.095;
-  const mWord = maskOf((c) => {
-    c.font = `400 ${ws / (cap / F)}px ${family}`;
-    const widths = [...word].map((ch) => c.measureText(ch).width);
-    const sum = widths.reduce((s, x) => s + x, 0);
-    const left = x1 + (wm * 0.04) * k;
-    const span = (x3 + wm * k * 0.96) - left;
-    const gap = (span - sum) / (word.length - 1);
-    let x = left;
-    const y = base + capH * 0.3 + ws;
-    [...word].forEach((ch, i) => {
-      c.fillText(ch, x, y);
-      x += widths[i] + gap;
-    });
-  }, w, h);
-
-  return { w, h, capH, mBase, mTop, mWord };
+/**
+ * Надпись — отдельным чётким слоем в полном разрешении экрана, как высокая печать на гипсе:
+ * светлая кромка под буквой (нижний край выемки ловит свет), сама буква — с тенью по верхнему краю внутри.
+ */
+function drawWord(cv: HTMLCanvasElement, family: string, dark: boolean) {
+  const w = cv.width;
+  const h = cv.height;
+  const m = layout(w, h, family);
+  const c = cv.getContext("2d")!;
+  c.clearRect(0, 0, w, h);
+  const px = Math.max(1, m.wordCap / 14); // сдвиг кромок: ~1 px на обычном экране, больше на чётком
+  const put = (ctx: CanvasRenderingContext2D, color: string, dy: number) => {
+    ctx.fillStyle = color;
+    m.chars.forEach(({ ch, x }) => ctx.fillText(ch, x, m.wordY + dy));
+  };
+  c.font = m.wordFont;
+  // светлая кромка снизу
+  put(c, dark ? "rgba(255,248,236,0.16)" : "rgba(255,255,255,0.95)", px);
+  // буква: тёмная тень по верху, ниже — дно выемки
+  const layer = document.createElement("canvas");
+  layer.width = w;
+  layer.height = h;
+  const l = layer.getContext("2d")!;
+  l.font = m.wordFont;
+  put(l, dark ? "rgba(0,0,0,0.7)" : "rgba(92,80,66,0.78)", 0);
+  l.globalCompositeOperation = "source-atop";
+  put(l, dark ? "rgba(12,11,10,0.42)" : "rgba(150,138,122,0.72)", px);
+  c.drawImage(layer, 0, 0);
 }
 
 /** карта рельефа: в отдельном потоке; если воркеры недоступны — здесь же */
@@ -191,6 +222,17 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
 
     let renderer: THREE.WebGLRenderer | null = null;
     let tex: THREE.DataTexture | null = null;
+    // надпись — свой холст в полном разрешении экрана, поверх барельефа
+    const word = document.createElement("canvas");
+    word.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0";
+    let family = "serif";
+    const isDark = () => document.documentElement.dataset.theme === "dark";
+    const paintWord = () => {
+      const r = Math.min(window.devicePixelRatio || 1, 3);
+      word.width = Math.round(el.clientWidth * r);
+      word.height = Math.round(el.clientHeight * r);
+      drawWord(word, family, isDark());
+    };
     let disposed = false;
     let visible = false;
     let raf = 0;
@@ -235,6 +277,8 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
       uniforms.slope.value = (Math.tan(EL) * 2) / (depthPx * 1.6);
       uniforms.lift.value = state.lift;
       renderer.render(scene, camera);
+      // надпись проступает вместе с буквами (вырезана неглубоко — появляется во второй половине подъёма)
+      word.style.opacity = String(Math.min(1, Math.max(0, state.lift * 1.6 - 0.4)));
     };
 
     // свет плавно догоняет курсор (по времени, а не по кадрам: на 60 и 120 Гц одинаково); кадры только пока он движется
@@ -258,7 +302,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
       const w = el.clientWidth;
       if (!w || disposed || w === built) return;
       built = w;
-      const family = getComputedStyle(document.documentElement).getPropertyValue("--font-gilda").trim() || "serif";
+      family = getComputedStyle(document.documentElement).getPropertyValue("--font-gilda").trim() || "serif";
       try {
         await document.fonts.load(`400 100px ${family}`, "MDM");
       } catch {
@@ -278,6 +322,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
         renderer.setClearColor(0x000000, 0);
         renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
         el.appendChild(renderer.domElement);
+        el.appendChild(word);
       }
       const my = ++gen;
       const map = await computeRelief(layoutJob(W, H, family));
@@ -293,6 +338,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
       uniforms.texel.value.set(1 / W, 1 / H);
       renderer.setPixelRatio(1);
       renderer.setSize(W, H, false);
+      paintWord();
       draw();
       rise();
     };
@@ -354,6 +400,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
     ro.observe(el);
     const offTheme = onTheme(() => {
       themeK();
+      if (tex) paintWord();
       draw();
     });
     const offCover = onCovered((c) => {
@@ -376,6 +423,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
       material.dispose();
       if (renderer) {
         el.removeChild(renderer.domElement);
+        if (word.parentNode) el.removeChild(word);
         renderer.dispose();
         renderer.forceContextLoss();
       }
