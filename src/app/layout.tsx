@@ -15,8 +15,18 @@ const script = Pinyon_Script({ subsets: ["latin"], weight: "400", variable: "--f
 const THEME_SCRIPT = `try{if(localStorage.getItem("mdm-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
 
 export const metadata: Metadata = {
+  // адрес сайта — для полных ссылок в превью (Telegram, WhatsApp)
+  metadataBase: new URL("https://maison-de-mari.github.io"),
   title: "Maison De Mari — парфюмерный бутик в Ташкенте",
   description: "Распив 5 и 10 мл и флаконы под заказ: Louis Vuitton, Creed, Tom Ford, MFK, Orto Parisi и другие.",
+  openGraph: {
+    title: "Maison De Mari — парфюмерный бутик в Ташкенте",
+    description: "Распив 5 и 10 мл и флаконы под заказ. Любовь нельзя увидеть — её можно только почувствовать. Как аромат.",
+    url: "/",
+    siteName: "Maison De Mari",
+    locale: "ru_RU",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {

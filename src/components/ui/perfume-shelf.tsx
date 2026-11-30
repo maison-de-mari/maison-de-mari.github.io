@@ -74,7 +74,8 @@ function smooth(e0: number, e1: number, x: number) {
 
 // ───────────────────────── полки
 
-export function PerfumeShelf({ items = ALL }: { items?: AromaWithImages[] }) {
+/** initial — аромат, открытый сразу (страница /aromaty/<slug>: ссылка, которой поделились) */
+export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWithImages[]; initial?: string | null }) {
   const root = useRef<HTMLElement>(null);
 
   // полки появляются при прокрутке: флаконы поднимаются волной, подписи проявляются, по стеклу бежит блик;
@@ -104,7 +105,17 @@ export function PerfumeShelf({ items = ALL }: { items?: AromaWithImages[] }) {
     },
     { scope: root },
   );
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initial);
+  // адрес в строке браузера — у открытого аромата свой (им можно поделиться), закрыли — снова все ароматы
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      if (openId === initial) return;
+    }
+    const want = `${BASE}/aromaty/${openId ? `${openId}/` : ""}`;
+    if (window.location.pathname !== want) window.history.replaceState(window.history.state, "", want);
+  }, [openId, initial]);
   const open = items.find((a) => a.slug === openId) ?? null;
 
   useEffect(() => {
@@ -306,6 +317,37 @@ function useAura(slug: string) {
   return c;
 }
 
+/** «Поделиться»: на телефоне — системное меню (Telegram и др.), на компьютере — ссылка копируется */
+function ShareButton({ a }: { a: AromaWithImages }) {
+  const [done, setDone] = useState(false);
+  const share = async () => {
+    const url = `${window.location.origin}${BASE}/aromaty/${a.slug}/`;
+    const title = `${a.brand} ${a.name} — Maison De Mari`;
+    try {
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) return await navigator.share({ title, url });
+      await navigator.clipboard.writeText(url);
+      setDone(true);
+      window.setTimeout(() => setDone(false), 1800);
+    } catch {
+      /* отменили меню — ничего */
+    }
+  };
+  return (
+    <motion.button
+      variants={pageItem}
+      type="button"
+      onClick={share}
+      className="group absolute right-0 top-0 inline-flex min-h-11 items-center gap-2 px-1 text-[11px] font-medium uppercase tracking-[0.26em] text-soft transition-colors hover:text-ink"
+    >
+      <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 15V3M7.5 7.5 12 3l4.5 4.5" />
+        <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+      </svg>
+      <span aria-live="polite">{done ? "Ссылка скопирована" : "Поделиться"}</span>
+    </motion.button>
+  );
+}
+
 function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) {
   const reduce = useReducedMotion();
   const spin = useMotionValue(0);
@@ -468,6 +510,7 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
           >
             <ChevronLeft className="size-4 transition-transform duration-300 group-hover:-translate-x-1" strokeWidth={1.5} /> К витрине
           </motion.button>
+          <ShareButton a={a} />
 
           <motion.p variants={pageItem} className="text-[11px] font-medium uppercase tracking-[0.36em] text-gold">
             {a.brand}
