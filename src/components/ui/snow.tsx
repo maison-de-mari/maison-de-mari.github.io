@@ -1,5 +1,6 @@
 "use client";
 
+import { isCovered, onCovered } from "@/lib/cover";
 import { useEffect, useRef } from "react";
 import { quality } from "@/lib/quality";
 
@@ -198,7 +199,7 @@ export function Snow() {
       xf.globalAlpha = 1;
     };
     const start = () => {
-      if (!raf && !document.hidden) {
+      if (!raf && !document.hidden && !isCovered()) {
         prev = 0;
         raf = requestAnimationFrame(loop);
       }
@@ -210,6 +211,13 @@ export function Snow() {
       } else start();
     };
     document.addEventListener("visibilitychange", vis);
+    // под окном аромата снега не видно — не рисуем
+    const offCover = onCovered((c) => {
+      if (c) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else start();
+    });
     start();
 
     return () => {
@@ -218,6 +226,7 @@ export function Snow() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", vis);
+      offCover();
     };
   }, []);
 

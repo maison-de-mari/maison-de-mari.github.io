@@ -3,6 +3,7 @@ import { buildBottle, HT, softboxEnv, type Bottle3DSpec } from "./bottle3d";
 import { buildPhotoBottle } from "./photo-bottle";
 import { LivingRing } from "./living-ring";
 import { getTheme, onTheme } from "@/lib/theme";
+import { isCovered, onCovered } from "@/lib/cover";
 import type { PhotoBottleData } from "@/data/photo-bottles";
 
 /** флакон витрины: стеклянный 3D (Bottle3DSpec) или фото-флакон с листа снимков */
@@ -13,6 +14,7 @@ type RingBottle = {
   step(dt: number): void;
   energy(): number;
   dispose(): void;
+  setLiquid?(on: boolean): void;
 };
 const widthOf = (s: RingSpec) =>
   "photo" in s ? ((Math.max(...s.photo.rows.map((r) => r[1])) * 2) / s.photo.size[1]) * HT : s.shape.aspect * HT;
@@ -65,6 +67,12 @@ export class GlassRing {
   private alive: boolean;
   private touch: boolean;
   private calm = false;
+  /** сколько секунд ничего не происходит; после ~5 с вода плавно затихает и кадры прекращаются */
+  private still = 0;
+  /** скорость «жизни» воды и лепестков: 1 — живёт, 0 — замерла */
+  private pace = 1;
+  /** отражение перерисовать ещё раз (после движения флаконов) */
+  private reflDirty = true;
   private wakeT = 0;
   private wakeI = 0;
   private dropT = 2;
@@ -74,6 +82,7 @@ export class GlassRing {
   private stirAt: { x: number; z: number; t: number } | null = null;
   private hitP = new THREE.Vector3();
   private offTheme: () => void;
+  private offCover: () => void;
   private ema = 16;
   private busyFrames = 0;
   private slowSent = false;
@@ -171,6 +180,13 @@ export class GlassRing {
     this.scene.add(this.living.group);
     // тема: подиум и вода перекрашиваются плавно
     this.living.setDark(getTheme() === "dark", true);
+    // под окном аромата витрины не видно — не рисуем; окно закрыли — сразу кадр
+    this.offCover = onCovered((c) => {
+      if (!c) {
+        this.force = true;
+        this.loop();
+      }
+    });
     this.offTheme = onTheme(() => {
       this.living.setDark(getTheme() === "dark");
       this.force = true;
@@ -256,6 +272,7 @@ export class GlassRing {
     cv.addEventListener("pointerup", this.onUp);
     cv.addEventListener("pointercancel", this.onCancel);
     cv.addEventListener("pointerleave", this.onLeave);
+    if (this.lite) this.applyLite();
     this.resize();
   }
 
@@ -357,7 +374,15 @@ export class GlassRing {
   setLite(lite: boolean) {
     if (lite === this.lite) return;
     this.lite = lite;
+    this.applyLite();
     this.resize();
+  }
+
+  /** лёгкий режим: без жидкости во флаконах и без лепестков на воде */
+  private applyLite() {
+    this.bottles.forEach((x) => x.b.setLiquid?.(!this.lite));
+    this.living.setPetals(!this.lite);
+    this.force = true;
   }
 
   select(i: number | null) {
@@ -586,10 +611,12 @@ export class GlassRing {
   // ───────────────────────── кадр
 
   private loop() {
-    if (this.raf || !this.visible || this.disposed) return;
+    // любое действие (мышь, касание, прокрутка, тема) будит замершую воду
+    this.still = 0;
+    if (this.raf || !this.visible || this.disposed || isCovered()) return;
     const tick = (t: number) => {
       this.raf = 0;
-      if (!this.visible || this.disposed) return;
+      if (!this.visible || this.disposed || isCovered()) return;
       // в покое вода живёт реже: ~30 кадров (телефон ~24)
       const gap = this.calm ? (this.touch || this.lite ? 42 : 32) : 15.5;
       // Пропуск считаем в кадрах экрана, а не в миллисекундах: метка времени кадра «дрожит» на 1–2 мс,
@@ -625,7 +652,8 @@ export class GlassRing {
       this.lastDraw = t;
       const busy = this.frame(dt);
       this.calm = !busy;
-      if (busy || this.alive) this.raf = requestAnimationFrame(tick);
+      // в покое кадры идут, пока вода не затихла; затихла — последний кадр остаётся на экране, видеокарта отдыхает
+      if (busy || (this.alive && this.pace > 0.02)) this.raf = requestAnimationFrame(tick);
       else this.last = this.tickAt = 0;
     };
     this.raf = requestAnimationFrame(tick);
@@ -833,7 +861,11 @@ export class GlassRing {
         lv.ripple(x.g.position.x, x.g.position.z, Math.min(0.7, Math.abs(x.spinV) * 0.12));
       }
     } else this.dropAt = -1;
-    if (this.alive) {
+    // покой: через 2 с перестают падать «капли», через 5 с вода и лепестки плавно замирают
+    this.still = moving ? 0 : this.still + dt;
+    const wantPace = this.still > 5 ? 0 : 1;
+    this.pace += (wantPace - this.pace) * damp(wantPace ? 4 : 1.4);
+    if (this.alive && this.still < 2) {
       this.dropT -= dt;
       if (this.dropT <= 0) {
         this.dropT = 2.2 + Math.random() * 3.5;
@@ -845,8 +877,10 @@ export class GlassRing {
       }
     }
     if (lv.fading) moving = true;
-    lv.update(dt, angVel);
-    lv.renderReflection(this.renderer, this.camera);
+    lv.update(dt, angVel, this.pace);
+    // в отражении только флаконы: стоят — отражение то же, не перерисовываем (ещё кадр после движения)
+    if (moving || this.reflDirty) lv.renderReflection(this.renderer, this.camera);
+    this.reflDirty = moving;
 
     this.renderer.render(this.scene, this.camera);
     return moving;
@@ -867,6 +901,7 @@ export class GlassRing {
     this.living.dispose();
     this.hd.forEach((r) => r.tex?.dispose());
     this.offTheme();
+    this.offCover();
     this.extra.forEach((x) => x.dispose());
     this.env.dispose();
     this.renderer.dispose();

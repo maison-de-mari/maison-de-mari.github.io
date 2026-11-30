@@ -221,6 +221,10 @@ export function buildPhotoBottle(d: PhotoBottleData, HT: number, pic: THREE.Text
     setPic(t: THREE.Texture) {
       mat.uniforms.pic.value = t;
     },
+    /** жидкость внутри (лёгкий режим — без неё: флакон ровно как на снимке) */
+    setLiquid(on: boolean) {
+      mat.uniforms.hasCav.value = on && d.cavity ? 1 : 0;
+    },
     pic,
     state: st,
     size: { a: maxW, b: maxD },

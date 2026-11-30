@@ -8,6 +8,7 @@
  * возвращается на своё место. Пружины без отскока, при «уменьшить движение» — простое проявление.
  */
 
+import { setCovered } from "@/lib/cover";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { RevealText } from "./reveal-text";
 import { AnimatePresence, LayoutGroup, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
@@ -117,7 +118,11 @@ export function PerfumeShelf({ items = ALL }: { items?: AromaWithImages[] }) {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenId(null);
     window.addEventListener("keydown", onKey);
     document.documentElement.style.overflow = "hidden";
+    // когда фон окна стал непрозрачным — витрина, снег и рельеф под ним засыпают
+    const t = setTimeout(() => setCovered(true), 350);
     return () => {
+      clearTimeout(t);
+      setCovered(false);
       window.removeEventListener("keydown", onKey);
       document.documentElement.style.overflow = "";
     };

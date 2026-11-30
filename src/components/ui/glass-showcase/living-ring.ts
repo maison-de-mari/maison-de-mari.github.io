@@ -500,6 +500,11 @@ export class LivingRing {
   }
 
   /** светлая тема — гипс и молочная вода; тёмная — тёмный камень, графитовая вода, тень темнее фона */
+  /** лепестки на воде (в лёгком режиме — без них) */
+  setPetals(on: boolean) {
+    this.petals.visible = on;
+  }
+
   setDark(dark: boolean, instant = false) {
     const hex = dark ? ["#34312e", "#262422", "#4b4743", "#3d3a37", "#000000"] : ["#f1ece5", "#ddd3cc", "#fffcf7", "#f6f2ec", "#ffffff"];
     const to = hex.map((h) => new THREE.Color(h));
@@ -614,8 +619,10 @@ export class LivingRing {
     this.stir = { x, z, vx, vz, t: this.time };
   }
 
-  update(dt: number, ringVel: number) {
-    this.time += dt;
+  /** pace — скорость «жизни» воды (1 — живёт, 0 — замерла в покое); смена темы идёт в обычном темпе */
+  update(dt: number, ringVel: number, pace = 1) {
+    const live = dt * pace;
+    this.time += live;
     if (this.pal.t < 1) {
       this.pal.t = Math.min(1, this.pal.t + dt / 0.7);
       const e = this.pal.t * this.pal.t * (3 - 2 * this.pal.t);
@@ -623,7 +630,7 @@ export class LivingRing {
     }
     this.mat.uniforms.time.value = this.time;
     this.flow += (ringVel - this.flow) * (1 - Math.exp(-dt * 1.4));
-    this.updatePetals(dt, this.flow);
+    if (this.petals.visible) this.updatePetals(live, this.flow);
   }
 
   private updatePetals(dt: number, flow: number) {

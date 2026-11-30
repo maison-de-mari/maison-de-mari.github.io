@@ -1,5 +1,6 @@
 "use client";
 
+import { isCovered } from "@/lib/cover";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { cssColor, onTheme } from "@/lib/theme";
@@ -202,7 +203,7 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       }
     };
     const onPointer = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || loaded < SHEETS.length) return;
+      if (e.pointerType !== "mouse" || loaded < SHEETS.length || isCovered()) return;
       // браузер шлёт «движение» и при прокрутке колесом — курсор на месте, такие пропускаем
       if (e.clientX === lastClient.x && e.clientY === lastClient.y) return;
       lastClient = { x: e.clientX, y: e.clientY };
