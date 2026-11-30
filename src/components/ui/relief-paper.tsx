@@ -53,7 +53,7 @@ void main(){
   float v = sheet(i, uv);
   float dr = 0.45 + v * 0.8 - 1.0;                  // отклонение снимка от ровной бумаги
   // без теней: форма цветов — только светом, чуть белее стены (белый гипс на тёплой стене); мелкое зерно снимка — в ровную стену
-  float a = smoothstep(0.03, 0.3, abs(dr));
+  float a = smoothstep(0.025, 0.25, abs(dr));
   if (live > 0.001) {
     // наклон лепестков и листьев — по перепадам яркости снимка (через 3 текселя, слабые гасим — стена гладкая)
     vec2 d = tx * 3.0;
@@ -103,7 +103,7 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       sheetH: { value: 1 },
       scroll: { value: 0 },
       paperC: { value: rgb(cssColor("--color-paper") || "#f1efea") },
-      soft: { value: document.documentElement.dataset.theme === "dark" ? 0.07 : 0.6 },
+      soft: { value: document.documentElement.dataset.theme === "dark" ? 0.11 : 1.0 },
       dpr: { value: dpr },
       tx: { value: new THREE.Vector2(1 / 2560, 1 / 4551) },
       lamp: { value: new THREE.Vector2(window.innerWidth * 0.3, -260) },
@@ -205,7 +205,7 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       const from = uniforms.paperC.value.clone();
       const to = rgb(cssColor("--color-paper") || "#f1efea");
       const soft0 = uniforms.soft.value;
-      const soft1 = document.documentElement.dataset.theme === "dark" ? 0.07 : 0.6;
+      const soft1 = document.documentElement.dataset.theme === "dark" ? 0.11 : 1.0;
       const t0 = performance.now();
       cancelAnimationFrame(traf);
       const step = () => {
