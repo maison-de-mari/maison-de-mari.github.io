@@ -40,7 +40,11 @@ uniform vec3 paperC;   // цвет бумаги (светлая или тёмн�
 uniform float lift;    // на тёмной бумаге рельеф проявляем сильнее
 uniform float dpr;     // плотность пикселей холста
 uniform float still;   // постоянная сила рельефа (телефон: картинка стоит), 0 — только вокруг мыши
+uniform vec2 tx;       // размер текселя снимка
+uniform vec2 lamp;     // лампа над стеной — следует за курсором (точка страницы рельефа, px)
+uniform float live;    // сила «живого» света: 0 — снимок как есть
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float sheet(float i, vec2 uv){ return i < 0.5 ? texture2D(r0, uv).r : i < 1.5 ? texture2D(r1, uv).r : texture2D(r2, uv).r; }
 void main(){
   vec2 fc = gl_FragCoord.xy / dpr;               // в CSS-пикселях, как страница
   float py = scroll + res.y - fc.y;                 // точка на странице, сверху вниз
@@ -50,8 +54,21 @@ void main(){
   if (k > 0.002) {
     float i = mod(floor(py / sheetH), 3.0);
     vec2 uv = vec2(fc.x / page.x, fract(py / sheetH));
-    float v = i < 0.5 ? texture2D(r0, uv).r : i < 1.5 ? texture2D(r1, uv).r : texture2D(r2, uv).r;
+    float v = sheet(i, uv);
     float ratio = 0.45 + v * 0.8;                   // как в подготовке снимков: 1.0 — ровная бумага
+    if (live > 0.001) {
+      // «живой» свет: наклон лепестков и листьев — по перепадам яркости снимка; лампа висит над стеной
+      // выше курсора, поэтому свет всегда падает сверху (иначе выпуклое читается вдавленным)
+      // перепады берём через 3 текселя (мелкое зерно бумаги не считается рельефом) и гасим слабые — стена остаётся гладкой
+      vec2 d = tx * 3.0;
+      vec2 g = vec2(sheet(i, uv + vec2(d.x, 0.0)) - sheet(i, uv - vec2(d.x, 0.0)),
+                    sheet(i, uv + vec2(0.0, d.y)) - sheet(i, uv - vec2(0.0, d.y)));
+      g *= smoothstep(0.03, 0.12, length(g));
+      vec3 n = normalize(vec3(-g * 4.0, 1.0));
+      vec3 L = normalize(vec3(lamp.x - fc.x, lamp.y - 320.0 - py, 420.0));
+      float lit = clamp(dot(n, L) / L.z, 0.55, 1.6);
+      ratio *= mix(1.0, lit, live);
+    }
     col = paper * mix(1.0, ratio, k) + (ratio - 1.0) * k * lift;
   }
   col -= 0.012 * (hash(floor(fc)) - 0.5);           // зерно бумаги
@@ -113,6 +130,9 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       lift: { value: 0 },
       still: { value: stillMode ? 0.62 : 0 },
       dpr: { value: dpr },
+      tx: { value: new THREE.Vector2(1 / 2560, 1 / 4551) },
+      lamp: { value: new THREE.Vector2(-9999, -9999) },
+      live: { value: stillMode ? 0 : 0.6 }, // телефон: снимок стоит как есть
     };
     uniforms.lift.value = document.documentElement.dataset.theme === "dark" ? 0.09 : 0;
     const scene = new THREE.Scene();
@@ -141,6 +161,8 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
           t.minFilter = THREE.LinearMipmapLinearFilter;
           t.anisotropy = 4;
           textures.push(t);
+          const im = t.image as { width?: number; height?: number } | undefined;
+          if (im?.width && im?.height) uniforms.tx.value.set(1 / im.width, 1 / im.height);
           (uniforms[`r${i}` as "r0" | "r1" | "r2"].value as THREE.Texture) = t;
           loaded++;
           draw();
@@ -178,10 +200,16 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       mx.fillStyle = gr;
       mx.fillRect(x - r, y - r, r * 2, r * 2);
     };
+    // лампа над стеной: мягко догоняет курсор (по времени — одинаково на 60 и 120 Гц)
+    const lampWant = { x: -9999, y: -9999 };
+    const lampTo = new THREE.Vector2();
     const tick = (now: number) => {
       raf = 0;
       const dt = Math.min(0.05, prev ? (now - prev) / 1000 : 0.016);
       prev = now;
+      const lp = uniforms.lamp.value;
+      if (lp.x < -9000) lp.set(lampWant.x, lampWant.y);
+      else lp.lerp(lampTo.set(lampWant.x, lampWant.y), 1 - Math.exp(-dt * 6));
       const idle = (now - lastMove) / 1000;
       if (idle < HOLD) {
         // пока мышь двигается, старый след за ней понемногу гаснет
@@ -210,6 +238,8 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       if (e.clientX === lastClient.x && e.clientY === lastClient.y) return;
       lastClient = { x: e.clientX, y: e.clientY };
       fit();
+      lampWant.x = e.clientX;
+      lampWant.y = e.clientY + window.scrollY * DEPTH;
       const p = { x: e.clientX / MS, y: (e.clientY + window.scrollY * DEPTH) / MS };
       // дрожание руки (пара пикселей) — не движение: мажем, только когда курсор ушёл от прошлого мазка на ≥12 px
       if (last && Math.hypot(p.x - last.x, p.y - last.y) < 2) return;
