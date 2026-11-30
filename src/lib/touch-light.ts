@@ -1,6 +1,6 @@
 /**
  * Телефон: куда сдвинуть лампу над гипсом по горизонтали (−1 — слева … 1 — справа), раз мыши нет.
- * Палец на экране — свет идёт за ним; иначе — наклон телефона (где браузер отдаёт его без разрешения, напр. Android)
+ * Палец на экране — свет идёт за ним; иначе — наклон телефона (на iPhone — после разрешения, о котором спрашиваем при первом касании)
  * и прокрутка: пока листаете, свет медленно проходит по рельефу туда-обратно.
  * Возвращает отписку. Свет при этом всегда сверху — сдвигается только влево-вправо.
  */
@@ -25,6 +25,16 @@ export function onTouchLight(cb: (x: number) => void) {
     tilt = e.gamma;
     emit();
   };
+  // iPhone отдаёт наклон только с разрешения, а спросить можно лишь в ответ на касание — спрашиваем при первом
+  const ask = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
+  // ответили (разрешили или нет) — больше не спрашиваем; касание не засчиталось нажатием (прокрутка) — спросим при следующем
+  const askOnce = () => {
+    ask
+      ?.call(DeviceOrientationEvent)
+      .then(() => window.removeEventListener("touchend", askOnce))
+      .catch(() => {});
+  };
+  if (typeof ask === "function") window.addEventListener("touchend", askOnce, { passive: true });
   window.addEventListener("touchstart", onTouch, { passive: true });
   window.addEventListener("touchmove", onTouch, { passive: true });
   window.addEventListener("touchend", onTouch, { passive: true });
@@ -33,6 +43,7 @@ export function onTouchLight(cb: (x: number) => void) {
   window.addEventListener("scroll", emit, { passive: true });
   emit();
   return () => {
+    window.removeEventListener("touchend", askOnce);
     window.removeEventListener("touchstart", onTouch);
     window.removeEventListener("touchmove", onTouch);
     window.removeEventListener("touchend", onTouch);

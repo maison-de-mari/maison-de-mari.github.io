@@ -131,7 +131,8 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       fade: { value: 1 },
       paperC: { value: rgb(cssColor("--color-paper") || "#f1efea") },
       lift: { value: 0 },
-      still: { value: stillMode ? 0.62 : 0 },
+      // картинка рельефа стоит целиком только при «меньше движения»; иначе цветы видны лишь там, где провели мышью или пальцем
+      still: { value: reduced ? 0.62 : 0 },
       dpr: { value: dpr },
       tx: { value: new THREE.Vector2(1 / 2560, 1 / 4551) },
       lamp: { value: new THREE.Vector2(-9999, -9999) },
@@ -200,9 +201,9 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
     let raf = 0;
     let prev = 0;
     const brush = (x: number, y: number) => {
-      const r = 26; // ≈ 160 px на экране
+      const r = stillMode ? 17 : 26; // ≈ 100 px под пальцем на телефоне, ≈ 160 px под мышью
       const gr = mx.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, "rgba(255,255,255,0.3)");
+      gr.addColorStop(0, `rgba(255,255,255,${stillMode ? 0.5 : 0.3})`); // палец проходит быстрее и реже — кисть плотнее
       gr.addColorStop(1, "rgba(255,255,255,0)");
       mx.fillStyle = gr;
       mx.fillRect(x - r, y - r, r * 2, r * 2);
@@ -240,14 +241,24 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       }
     };
     const onPointer = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || loaded < SHEETS.length || isCovered()) return;
+      if (e.pointerType !== "mouse") return;
       // браузер шлёт «движение» и при прокрутке колесом — курсор на месте, такие пропускаем
       if (e.clientX === lastClient.x && e.clientY === lastClient.y) return;
       lastClient = { x: e.clientX, y: e.clientY };
+      stroke(e.clientX, e.clientY);
+    };
+    // телефон: рельеф проявляется под пальцем (и когда палец листает страницу)
+    const onTouch = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) stroke(t.clientX, t.clientY);
+    };
+    // мазок рельефа в точке экрана
+    const stroke = (cx: number, cy: number) => {
+      if (loaded < SHEETS.length || isCovered()) return;
       fit();
-      lampWant.x = e.clientX;
-      lampWant.y = e.clientY + window.scrollY * DEPTH;
-      const p = { x: e.clientX / MS, y: (e.clientY + window.scrollY * DEPTH) / MS };
+      lampWant.x = cx;
+      lampWant.y = cy + window.scrollY * DEPTH;
+      const p = { x: cx / MS, y: (cy + window.scrollY * DEPTH) / MS };
       // дрожание руки (пара пикселей) — не движение: мажем, только когда курсор ушёл от прошлого мазка на ≥12 px
       if (last && Math.hypot(p.x - last.x, p.y - last.y) < 2) return;
       // если рельеф уже таял — подхватываем: оставшееся видно как есть, след продолжается
@@ -268,6 +279,10 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       if (!raf) raf = requestAnimationFrame(tick);
     };
     if (!stillMode) window.addEventListener("pointermove", onPointer, { passive: true });
+    else if (!reduced) {
+      window.addEventListener("touchstart", onTouch, { passive: true });
+      window.addEventListener("touchmove", onTouch, { passive: true });
+    }
 
     // прокрутка: только перерисовать (рельеф едет со страницей), ничего не проявляя
     let sraf = 0;
@@ -341,6 +356,8 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       offTheme();
       cancelAnimationFrame(traf);
       window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchmove", onTouch);
       window.removeEventListener("scroll", onScroll);
       el.removeChild(renderer.domElement);
       renderer.dispose();
