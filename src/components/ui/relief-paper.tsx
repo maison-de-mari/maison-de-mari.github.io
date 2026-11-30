@@ -4,17 +4,17 @@ import { isCovered } from "@/lib/cover";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { cssColor, onTheme } from "@/lib/theme";
+import { onTouchLight } from "@/lib/touch-light";
 
 /**
- * Фон всего сайта — матовая бумага, под которой спрятан гипсовый барельеф на всю высоту страницы:
+ * Фон всего сайта — мягкий гипсовый барельеф на всю высоту страницы, в тон стены (как буквы MDM):
  * три снимка (розы и жасмин с бантом; лаванда и пионы; ирисы и плетистая роза с бабочкой) друг под другом,
  * без повторов. Снимки подготовлены заранее: освещение выровнено до ровной бумаги (128 ≈ «как бумага»),
  * сверху и снизу — плавный переход в ровную бумагу, поэтому стыков не видно.
- * В покое — ровная бумага. Рельеф проступает только вокруг курсора мыши; когда мышь замирает,
- * он ещё немного держится и медленно тает (~4 с). Проявленное место привязано к странице: прокрутка ничего не проявляет.
- * На телефоне и планшете (нет мыши) рельефа нет — только ровная бумага: снимки и WebGL не грузятся.
- * С мышью, но при «уменьшить движение» — без проявления: картинка рельефа просто стоит на фоне, мягко,
- * и едет с прокруткой (параллакс). Кадры — только пока мышь двигается и рельеф тает, или при прокрутке.
+ * От снимка берём форму, но тени вдвое мягче и теплее, мелкая фотофактура сглажена — гипс, а не фотография.
+ * Цветы видны всегда; «живой» свет — лампа над стеной (всегда сверху, иначе выпуклое читается вдавленным):
+ * с мышью идёт за курсором, на телефоне — за пальцем, наклоном и прокруткой. При «уменьшить движение» — свет стоит.
+ * Рельеф едет с прокруткой медленнее страницы (параллакс). Кадры — только при прокрутке и пока лампа движется.
  */
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -31,58 +31,60 @@ precision highp float;
 uniform sampler2D r0;
 uniform sampler2D r1;
 uniform sampler2D r2;
-uniform sampler2D mask;
 uniform vec2 res;      // экран, px
-uniform vec2 page;     // ширина и высота страницы, px
+uniform vec2 page;     // ширина страницы рельефа, px
 uniform float sheetH;  // высота одного снимка на странице, px
 uniform float scroll;  // прокрутка, px
-uniform float fade;    // общее «таяние» после остановки мыши (1 → 0)
 uniform vec3 paperC;   // цвет бумаги (светлая или тёмно-серая тема)
 uniform float lift;    // на тёмной бумаге рельеф проявляем сильнее
 uniform float dpr;     // плотность пикселей холста
-uniform float still;   // постоянная сила рельефа (телефон: картинка стоит), 0 — только вокруг мыши
+uniform float soft;    // насколько смягчить тени снимка (1 — как есть)
 uniform vec2 tx;       // размер текселя снимка
-uniform vec2 lamp;     // лампа над стеной — следует за курсором (точка страницы рельефа, px)
-uniform float live;    // сила «живого» света: 0 — снимок как есть
+uniform vec2 lamp;     // лампа над стеной — точка экрана, px (выше курсора/экрана: свет сверху)
+uniform float live;    // сила «живого» света: 0 — свет стоит
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float sheet(float i, vec2 uv){ return i < 0.5 ? texture2D(r0, uv).r : i < 1.5 ? texture2D(r1, uv).r : texture2D(r2, uv).r; }
+// чуть размытая выборка (смещение мип-уровня) — сглаживает фотофактуру до гладкого гипса
+float sheet(float i, vec2 uv){ return i < 0.5 ? texture2D(r0, uv, 1.6).r : i < 1.5 ? texture2D(r1, uv, 1.6).r : texture2D(r2, uv, 1.6).r; }
 void main(){
   vec2 fc = gl_FragCoord.xy / dpr;               // в CSS-пикселях, как страница
-  float py = scroll + res.y - fc.y;                 // точка на странице, сверху вниз
-  float k = max(smoothstep(0.0, 1.0, texture2D(mask, vec2(fc.x / page.x, py / page.y)).a) * fade, still);
-  vec3 paper = paperC;
-  vec3 col = paper;
-  if (k > 0.002) {
-    float i = mod(floor(py / sheetH), 3.0);
-    vec2 uv = vec2(fc.x / page.x, fract(py / sheetH));
-    float v = sheet(i, uv);
-    float ratio = 0.45 + v * 0.8;                   // как в подготовке снимков: 1.0 — ровная бумага
-    if (live > 0.001) {
-      // «живой» свет: наклон лепестков и листьев — по перепадам яркости снимка; лампа висит над стеной
-      // выше курсора, поэтому свет всегда падает сверху (иначе выпуклое читается вдавленным)
-      // перепады берём через 3 текселя (мелкое зерно бумаги не считается рельефом) и гасим слабые — стена остаётся гладкой
-      vec2 d = tx * 3.0;
-      vec2 g = vec2(sheet(i, uv + vec2(d.x, 0.0)) - sheet(i, uv - vec2(d.x, 0.0)),
-                    sheet(i, uv + vec2(0.0, d.y)) - sheet(i, uv - vec2(0.0, d.y)));
-      g *= smoothstep(0.03, 0.12, length(g));
-      vec3 n = normalize(vec3(-g * 4.0, 1.0));
-      vec3 L = normalize(vec3(lamp.x - fc.x, lamp.y - 320.0 - py, 420.0));
-      float lit = clamp(dot(n, L) / L.z, 0.55, 1.6);
-      ratio *= mix(1.0, lit, live);
-    }
-    col = paper * mix(1.0, ratio, k) + (ratio - 1.0) * k * lift;
+  float sy = res.y - fc.y;                          // точка экрана, сверху вниз
+  float py = scroll + sy;                           // точка страницы рельефа
+  float i = mod(floor(py / sheetH), 3.0);
+  vec2 uv = vec2(fc.x / page.x, fract(py / sheetH));
+  float v = sheet(i, uv);
+  float dr = 0.45 + v * 0.8 - 1.0;                  // отклонение от ровной бумаги
+  dr = sign(dr) * max(abs(dr) - 0.025, 0.0);        // мелкое зерно стены снимка — в ровную стену
+  float ratio = 1.0 + dr * soft;
+  if (live > 0.001) {
+    // наклон лепестков и листьев — по перепадам яркости снимка (через 3 текселя, слабые гасим — стена гладкая)
+    vec2 d = tx * 3.0;
+    vec2 g = vec2(sheet(i, uv + vec2(d.x, 0.0)) - sheet(i, uv - vec2(d.x, 0.0)),
+                  sheet(i, uv + vec2(0.0, d.y)) - sheet(i, uv - vec2(0.0, d.y)));
+    g *= smoothstep(0.03, 0.12, length(g));
+    vec3 n = normalize(vec3(-g * 4.0, 1.0));
+    vec3 L = normalize(vec3(lamp.x - fc.x, lamp.y - sy, 420.0));
+    float lit = clamp(dot(n, L) / L.z, 0.78, 1.25);
+    ratio *= mix(1.0, lit, live);
   }
-  col -= 0.012 * (hash(floor(fc)) - 0.5);           // зерно бумаги
+  vec3 col = paper(paperC, ratio);
+  col -= 0.01 * (hash(floor(fc)) - 0.5);            // зерно бумаги
   gl_FragColor = vec4(col, 1.0);
-}`;
+}`.replace(
+  "float hash(",
+  // тени — тёплые, как у гипса на кремовой стене; блики — светлее бумаги
+  `vec3 paper(vec3 p, float r){
+  vec3 c = p * r;
+  c *= mix(vec3(1.0), vec3(1.02, 1.0, 0.955), clamp((1.0 - r) * 5.0, 0.0, 1.0));
+  return c + (r - 1.0) * lift;
+}
+float hash(`,
+);
 
 /** цвет токена (#rrggbb) → значения как есть, без перевода в линейное — шейдер выводит их напрямую */
 const rgb = (hex: string) => {
   const n = parseInt(hex.replace("#", ""), 16);
   return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 };
-const HOLD = 0.8; // с — рельеф держится после остановки мыши
-const MELT = 3.4; // с — потом медленно тает
 
 export function ReliefPaper({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -90,32 +92,15 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // без мыши рельеф не нужен — только бумага
-    // нет мыши или просили меньше движения — рельеф стоит, без проявления под курсором
-    // телефон и планшет (нет мыши): без рельефа — только ровная бумага (фон блока); снимки и WebGL не грузим
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    // с мышью, но просили меньше движения — рельеф стоит мягкой картинкой, без проявления под курсором
-    const stillMode = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" });
-    // телефон: картинка видна целиком — рисуем чётче (до 2×); с мышью рельеф мягкий, хватает 1×
-    const dpr = stillMode ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    // телефон — до 2× (рельеф виден весь); компьютер — 1× (мягкий гипс, большой экран)
+    const dpr = mouse ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
     renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
     el.appendChild(renderer.domElement);
-
-    // маска поднятого рельефа — на всю страницу, в 6 раз мельче
-    const MS = 6;
-    const mc = document.createElement("canvas");
-    const mx = mc.getContext("2d")!;
-    const newMask = () => {
-      const t = new THREE.CanvasTexture(mc);
-      t.flipY = false; // строки сверху вниз — как в шейдере
-      t.minFilter = t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = false;
-      return t;
-    };
-    let maskTex = newMask();
 
     const blank = new THREE.DataTexture(new Uint8Array([140, 140, 140, 255]), 1, 1);
     blank.needsUpdate = true;
@@ -123,19 +108,17 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       r0: { value: blank as THREE.Texture },
       r1: { value: blank as THREE.Texture },
       r2: { value: blank as THREE.Texture },
-      mask: { value: maskTex as THREE.Texture },
       res: { value: new THREE.Vector2(1, 1) },
       page: { value: new THREE.Vector2(1, 1) },
       sheetH: { value: 1 },
       scroll: { value: 0 },
-      fade: { value: 1 },
       paperC: { value: rgb(cssColor("--color-paper") || "#f1efea") },
       lift: { value: 0 },
-      still: { value: stillMode ? 0.62 : 0 },
+      soft: { value: 0.36 },
       dpr: { value: dpr },
       tx: { value: new THREE.Vector2(1 / 2560, 1 / 4551) },
-      lamp: { value: new THREE.Vector2(-9999, -9999) },
-      live: { value: stillMode ? 0 : 0.6 },
+      lamp: { value: new THREE.Vector2(window.innerWidth * 0.3, -260) },
+      live: { value: reduced ? 0 : 0.45 },
     };
     uniforms.lift.value = document.documentElement.dataset.theme === "dark" ? 0.09 : 0;
     const scene = new THREE.Scene();
@@ -144,14 +127,14 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
     const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader });
     scene.add(new THREE.Mesh(geometry, material));
 
+    let loaded = 0;
     const draw = () => {
+      if (loaded < SHEETS.length) return; // пока снимки грузятся — ровная бумага (фон блока)
       uniforms.scroll.value = window.scrollY * DEPTH;
-      maskTex.needsUpdate = true;
       renderer.render(scene, camera);
     };
 
     // снимки грузим, когда браузер освободится после первой отрисовки страницы
-    let loaded = 0;
     const textures: THREE.Texture[] = [];
     const load = () => {
       const loader = new THREE.TextureLoader();
@@ -174,106 +157,46 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
     };
     const idleId = typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(load, { timeout: 2500 }) : window.setTimeout(load, 600);
 
-    // размеры страницы: маска и высота снимка
     const fit = () => {
       const pw = document.documentElement.clientWidth;
-      // «страница» рельефа короче настоящей — она прокручивается медленнее
-      const ph = Math.ceil((document.documentElement.scrollHeight - window.innerHeight) * DEPTH + window.innerHeight);
-      if (pw === uniforms.page.value.x && ph === uniforms.page.value.y) return;
-      uniforms.page.value.set(pw, ph);
+      uniforms.page.value.set(pw, 1);
       uniforms.sheetH.value = pw * ASPECT;
-      mc.width = Math.ceil(pw / MS);
-      mc.height = Math.ceil(ph / MS);
-      maskTex.dispose();
-      maskTex = newMask();
-      uniforms.mask.value = maskTex;
     };
 
-    // мазки вокруг курсора
-    let last: { x: number; y: number } | null = null;
-    let lastClient = { x: -1, y: -1 };
-    let lastMove = 0;
+    // лампа над стеной мягко догоняет цель (по времени — одинаково на 60 и 120 Гц); кадры — пока движется
+    const want = new THREE.Vector2().copy(uniforms.lamp.value);
     let raf = 0;
     let prev = 0;
-    const brush = (x: number, y: number) => {
-      const r = 26; // ≈ 160 px на экране
-      const gr = mx.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, "rgba(255,255,255,0.3)");
-      gr.addColorStop(1, "rgba(255,255,255,0)");
-      mx.fillStyle = gr;
-      mx.fillRect(x - r, y - r, r * 2, r * 2);
-    };
-    // лампа над стеной: мягко догоняет курсор (по времени — одинаково на 60 и 120 Гц)
-    const lampWant = { x: -9999, y: -9999 };
-    const lampTo = new THREE.Vector2();
     const tick = (now: number) => {
       raf = 0;
-      const dt = Math.min(0.05, prev ? (now - prev) / 1000 : 0.016);
+      const dt = prev ? Math.min(0.05, (now - prev) / 1000) : 1 / 60;
       prev = now;
       const lp = uniforms.lamp.value;
-      if (lp.x < -9000) lp.set(lampWant.x, lampWant.y);
-      else lp.lerp(lampTo.set(lampWant.x, lampWant.y), 1 - Math.exp(-dt * 6));
-      const idle = (now - lastMove) / 1000;
-      if (idle < HOLD) {
-        // пока мышь двигается, старый след за ней понемногу гаснет
-        mx.globalCompositeOperation = "destination-out";
-        mx.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 0.45)})`;
-        mx.fillRect(0, 0, mc.width, mc.height);
-        mx.globalCompositeOperation = "source-over";
-        uniforms.fade.value = 1;
-      } else {
-        // мышь замерла: весь рельеф плавно тает (мягкое замедление к концу)
-        const t = Math.min(1, (idle - HOLD) / MELT);
-        uniforms.fade.value = 1 - t * t * (3 - 2 * t);
-      }
+      lp.lerp(want, 1 - Math.exp(-dt * 5));
       draw();
-      if (idle < HOLD + MELT) raf = requestAnimationFrame(tick);
-      else {
-        mx.clearRect(0, 0, mc.width, mc.height);
-        uniforms.fade.value = 1;
-        draw();
-        prev = 0;
-      }
+      if (lp.distanceTo(want) > 0.5 && !isCovered()) raf = requestAnimationFrame(tick);
+      else prev = 0;
     };
+    const aim = (x: number, y: number) => {
+      want.set(x, y);
+      if (!raf && !isCovered()) raf = requestAnimationFrame(tick);
+    };
+    // мышь: лампа висит выше курсора — свет на цветы вокруг него всегда падает сверху
+    let lastClient = { x: -1, y: -1 };
     const onPointer = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" || isCovered()) return;
       // браузер шлёт «движение» и при прокрутке колесом — курсор на месте, такие пропускаем
       if (e.clientX === lastClient.x && e.clientY === lastClient.y) return;
       lastClient = { x: e.clientX, y: e.clientY };
-      stroke(e.clientX, e.clientY);
+      aim(e.clientX, e.clientY - 320);
     };
-    // мазок рельефа в точке экрана
-    const stroke = (cx: number, cy: number) => {
-      if (loaded < SHEETS.length || isCovered()) return;
-      fit();
-      lampWant.x = cx;
-      lampWant.y = cy + window.scrollY * DEPTH;
-      const p = { x: cx / MS, y: (cy + window.scrollY * DEPTH) / MS };
-      // дрожание руки (пара пикселей) — не движение: мажем, только когда курсор ушёл от прошлого мазка на ≥12 px
-      if (last && Math.hypot(p.x - last.x, p.y - last.y) < 2) return;
-      // если рельеф уже таял — подхватываем: оставшееся видно как есть, след продолжается
-      if (uniforms.fade.value < 1) {
-        mx.globalCompositeOperation = "destination-out";
-        mx.fillStyle = `rgba(0,0,0,${1 - uniforms.fade.value})`;
-        mx.fillRect(0, 0, mc.width, mc.height);
-        mx.globalCompositeOperation = "source-over";
-        uniforms.fade.value = 1;
-      }
-      const d = last ? Math.hypot(p.x - last.x, p.y - last.y) : 0;
-      if (last && d < 40) {
-        const steps = Math.min(12, Math.ceil(d / 3));
-        for (let i = 1; i <= steps; i++) brush(last.x + ((p.x - last.x) * i) / steps, last.y + ((p.y - last.y) * i) / steps);
-      } else brush(p.x, p.y);
-      last = p;
-      lastMove = performance.now();
-      if (!raf) raf = requestAnimationFrame(tick);
-    };
-    if (!stillMode) window.addEventListener("pointermove", onPointer, { passive: true });
+    if (mouse && !reduced) window.addEventListener("pointermove", onPointer, { passive: true });
+    // телефон: лампа над верхним краем экрана, влево-вправо — за пальцем, наклоном и прокруткой
+    const offTouch = !mouse && !reduced ? onTouchLight((x) => aim(window.innerWidth * (0.5 + x * 0.7), -220)) : () => {};
 
-    // прокрутка: только перерисовать (рельеф едет со страницей), ничего не проявляя
+    // прокрутка: перерисовать (рельеф едет со страницей)
     let sraf = 0;
     const onScroll = () => {
-      last = null;
       if (raf || sraf) return;
       sraf = requestAnimationFrame(() => {
         sraf = 0;
@@ -308,10 +231,8 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       traf = requestAnimationFrame(step);
     });
 
-
     const ro = new ResizeObserver(resize);
     ro.observe(el);
-    ro.observe(document.body);
     resize();
 
     return () => {
@@ -319,16 +240,16 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       window.clearTimeout(idleId);
       cancelAnimationFrame(raf);
       cancelAnimationFrame(sraf);
+      cancelAnimationFrame(traf);
+      offTouch();
       ro.disconnect();
       offTheme();
-      cancelAnimationFrame(traf);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("scroll", onScroll);
       el.removeChild(renderer.domElement);
       renderer.dispose();
       geometry.dispose();
       material.dispose();
-      maskTex.dispose();
       blank.dispose();
       textures.forEach((t) => t.dispose());
     };
