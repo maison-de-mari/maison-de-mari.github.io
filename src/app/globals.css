@@ -9,7 +9,7 @@
   --color-night: #f7f4ef;
   --color-ink: #1f1914;
   --color-soft: #6e6357;
-  --color-gold: #9a7438;
+  --color-gold: #8a672f; /* чуть глубже: мелкие золотые подписи читаются (контраст 4.7) */
   /* бумага фона и карточки/кнопки */
   --color-paper: #f1efea;
   --color-card: #ffffff;

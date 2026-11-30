@@ -139,9 +139,10 @@ export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWit
         <div className="mx-auto w-full max-w-[1100px] px-4 pt-20 pb-16 sm:px-6">
           <header className="mb-14 text-center">
             <RevealText as="p" text="Все ароматы бутика" className="text-[11px] font-medium uppercase tracking-[0.32em] text-soft" stagger={0.1} />
-            <h2 id="shelf-title" className="mt-3 font-serif text-[clamp(2.4rem,5vw,3.8rem)] font-light leading-none">
+            {/* полки — своя страница (/aromaty), поэтому главный заголовок страницы */}
+            <h1 id="shelf-title" className="mt-3 font-serif text-[clamp(2.4rem,5vw,3.8rem)] font-light leading-none">
               <RevealText text="Витрина" delay={0.3} />
-            </h2>
+            </h1>
           </header>
 
           {MOODS.map((mood) => {
@@ -149,10 +150,10 @@ export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWit
             if (!list.length) return null;
             return (
               <div key={mood} id={`mood-${mood}`} className="mb-6 scroll-mt-24">
-                <h3 className="mb-6 flex items-center gap-4 text-[11px] font-medium uppercase tracking-[0.3em] text-gold">
+                <h2 className="mb-6 flex items-center gap-4 text-[11px] font-medium uppercase tracking-[0.3em] text-gold">
                   <RevealText text={MOOD_TITLE[mood]} stagger={0.1} />
                   <span aria-hidden className="h-px flex-1 bg-gold/40" />
-                </h3>
+                </h2>
                 {chunk(list, 4).map((row, r) => (
                   <div key={r} data-shelf-row className="relative mb-14">
                     <ul className="relative z-10 grid grid-cols-4 items-end gap-3 px-2 sm:gap-8 sm:px-8">
@@ -524,7 +525,7 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
 
           <motion.span variants={pageLine} aria-hidden className="mt-7 block h-px w-full origin-left bg-[linear-gradient(to_right,var(--color-gold),color-mix(in_srgb,var(--color-gold)_10%,transparent))] opacity-60" />
 
-          <motion.p variants={pageItem} className="mt-6 max-w-[50ch] font-serif text-[18px] italic leading-relaxed text-ink/80">
+          <motion.p variants={pageItem} className="mt-6 max-w-[50ch] font-serif text-[18px] italic leading-relaxed text-ink/90">
             {a.description.ru}
           </motion.p>
 

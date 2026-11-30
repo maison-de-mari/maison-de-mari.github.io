@@ -273,7 +273,7 @@ export function PerfumeCarousel({
             <Arrow dir={1} onClick={() => ring.current?.turn(1)} />
           </div>
         </div>
-        <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.24em] text-soft/80">
+        <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.24em] text-soft">
           {inside ? "Прокручивайте — витрина вокруг вас" : "Потяните витрину · нажмите на флакон"}
         </p>
       </motion.div>
