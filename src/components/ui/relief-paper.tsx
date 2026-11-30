@@ -11,7 +11,7 @@ import { onTouchLight } from "@/lib/touch-light";
  * три снимка (розы и жасмин с бантом; лаванда и пионы; ирисы и плетистая роза с бабочкой) друг под другом,
  * без повторов. Снимки подготовлены заранее: освещение выровнено до ровной бумаги (128 ≈ «как бумага»),
  * сверху и снизу — плавный переход в ровную бумагу, поэтому стыков не видно.
- * От снимка берём форму, но тени вдвое мягче и теплее, мелкая фотофактура сглажена — гипс, а не фотография.
+ * Без теней: от снимка берём только форму — цветы чуть белее стены (белый гипс на тёплой стене), мелкое зерно снимка убрано.
  * Цветы видны всегда; «живой» свет — лампа над стеной (всегда сверху, иначе выпуклое читается вдавленным):
  * с мышью идёт за курсором, на телефоне — за пальцем, наклоном и прокруткой. При «уменьшить движение» — свет стоит.
  * Рельеф едет с прокруткой медленнее страницы (параллакс). Кадры — только при прокрутке и пока лампа движется.
@@ -36,9 +36,8 @@ uniform vec2 page;     // ширина страницы рельефа, px
 uniform float sheetH;  // высота одного снимка на странице, px
 uniform float scroll;  // прокрутка, px
 uniform vec3 paperC;   // цвет бумаги (светлая или тёмно-серая тема)
-uniform float lift;    // на тёмной бумаге рельеф проявляем сильнее
 uniform float dpr;     // плотность пикселей холста
-uniform float soft;    // насколько смягчить тени снимка (1 — как есть)
+uniform float soft;    // насколько цветы белее стены (0…1)
 uniform vec2 tx;       // размер текселя снимка
 uniform vec2 lamp;     // лампа над стеной — точка экрана, px (выше курсора/экрана: свет сверху)
 uniform float live;    // сила «живого» света: 0 — свет стоит
@@ -52,10 +51,9 @@ void main(){
   float i = mod(floor(py / sheetH), 3.0);
   vec2 uv = vec2(fc.x / page.x, fract(py / sheetH));
   float v = sheet(i, uv);
-  float dr = 0.45 + v * 0.8 - 1.0;                  // отклонение от ровной бумаги
-  dr = sign(dr) * max(abs(dr) - 0.025, 0.0);        // мелкое зерно стены снимка — в ровную стену
-  if (dr > 0.0) dr *= 0.3;                          // гипс матовый: светлее стены почти не бывает — без бликов и свечения
-  float ratio = 1.0 + dr * soft;
+  float dr = 0.45 + v * 0.8 - 1.0;                  // отклонение снимка от ровной бумаги
+  // без теней: форма цветов — только светом, чуть белее стены (белый гипс на тёплой стене); мелкое зерно снимка — в ровную стену
+  float a = smoothstep(0.03, 0.3, abs(dr));
   if (live > 0.001) {
     // наклон лепестков и листьев — по перепадам яркости снимка (через 3 текселя, слабые гасим — стена гладкая)
     vec2 d = tx * 3.0;
@@ -64,22 +62,13 @@ void main(){
     g *= smoothstep(0.03, 0.12, length(g));
     vec3 n = normalize(vec3(-g * 4.0, 1.0));
     vec3 L = normalize(vec3(lamp.x - fc.x, lamp.y - sy, 420.0));
-    float lit = clamp(dot(n, L) / L.z, 0.8, 1.04);  // матовый гипс: лампа даёт тень на дальней стороне, а не блеск
-    ratio *= mix(1.0, lit, live);
+    // сторона к лампе — чуть светлее, дальняя — просто как стена (не темнее)
+    a *= mix(1.0, clamp(dot(n, L) / L.z, 0.5, 1.5), live);
   }
-  vec3 col = paper(paperC, ratio);
+  vec3 col = mix(paperC, vec3(1.0), clamp(a * soft, 0.0, 1.0));
   col -= 0.01 * (hash(floor(fc)) - 0.5);            // зерно бумаги
   gl_FragColor = vec4(col, 1.0);
-}`.replace(
-  "float hash(",
-  // тени — тёплые, как у гипса на кремовой стене; блики — светлее бумаги
-  `vec3 paper(vec3 p, float r){
-  vec3 c = p * r;
-  c *= mix(vec3(1.0), vec3(1.02, 1.0, 0.955), clamp((1.0 - r) * 5.0, 0.0, 1.0));
-  return c + (r - 1.0) * lift;
-}
-float hash(`,
-);
+}`;
 
 /** цвет токена (#rrggbb) → значения как есть, без перевода в линейное — шейдер выводит их напрямую */
 const rgb = (hex: string) => {
@@ -114,14 +103,12 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
       sheetH: { value: 1 },
       scroll: { value: 0 },
       paperC: { value: rgb(cssColor("--color-paper") || "#f1efea") },
-      lift: { value: 0 },
-      soft: { value: 0.36 },
+      soft: { value: document.documentElement.dataset.theme === "dark" ? 0.07 : 0.6 },
       dpr: { value: dpr },
       tx: { value: new THREE.Vector2(1 / 2560, 1 / 4551) },
       lamp: { value: new THREE.Vector2(window.innerWidth * 0.3, -260) },
       live: { value: reduced ? 0 : 0.45 },
     };
-    uniforms.lift.value = document.documentElement.dataset.theme === "dark" ? 0.09 : 0;
     const scene = new THREE.Scene();
     const camera = new THREE.Camera();
     const geometry = new THREE.PlaneGeometry(2, 2);
@@ -217,15 +204,15 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
     const offTheme = onTheme(() => {
       const from = uniforms.paperC.value.clone();
       const to = rgb(cssColor("--color-paper") || "#f1efea");
-      const lift0 = uniforms.lift.value;
-      const lift1 = document.documentElement.dataset.theme === "dark" ? 0.09 : 0;
+      const soft0 = uniforms.soft.value;
+      const soft1 = document.documentElement.dataset.theme === "dark" ? 0.07 : 0.6;
       const t0 = performance.now();
       cancelAnimationFrame(traf);
       const step = () => {
         const k = Math.min(1, (performance.now() - t0) / 700);
         const e = k * k * (3 - 2 * k);
         uniforms.paperC.value.lerpVectors(from, to, e);
-        uniforms.lift.value = lift0 + (lift1 - lift0) * e;
+        uniforms.soft.value = soft0 + (soft1 - soft0) * e;
         draw();
         if (k < 1) traf = requestAnimationFrame(step);
       };
