@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Jost, Pinyon_Script, Tinos } from "next/font/google";
 import "./globals.css";
+import { ReliefPaper } from "@/components/ui/relief-paper";
+import { SiteNav } from "@/components/ui/site-nav";
+import { Snow } from "@/components/ui/snow";
+import { CursorGlow } from "@/components/ui/cursor-glow";
+import { HeadingSmear } from "@/components/ui/heading-smear";
 
 const jost = Jost({ subsets: ["latin", "cyrillic"], variable: "--font-jost", display: "swap" });
 // заголовки — классический Times (как PS Times на immersive-g.com): системный Times New Roman, а где его нет (Android) — Tinos
@@ -27,7 +32,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* тема — до первой отрисовки, чтобы тёмная не мигала светлой */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {/* фон всего сайта — бумага с гипсовым рельефом: проступает под курсором */}
+        <ReliefPaper className="fixed inset-0 -z-10" />
+        <SiteNav />
+        {children}
+        <Snow />
+        <CursorGlow />
+        <HeadingSmear />
+      </body>
     </html>
   );
 }

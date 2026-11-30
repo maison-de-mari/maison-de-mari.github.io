@@ -3,6 +3,13 @@ export type Mood = "floral" | "gourmand" | "woody" | "fresh";
 
 export const MOODS: Mood[] = ["floral", "gourmand", "woody", "fresh"];
 
+export const MOOD_TITLE: Record<Mood, string> = {
+  floral: "Цветочные",
+  gourmand: "Гурманские",
+  woody: "Древесные",
+  fresh: "Свежие",
+};
+
 export const MOOD_OF: Record<string, Mood> = {
   "louis-vuitton-moon-tale": "floral",
   "creed-spring-flower": "floral",

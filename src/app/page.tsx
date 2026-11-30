@@ -1,18 +1,14 @@
 import { PerfumeCarousel } from "@/components/ui/perfume-carousel";
-import { PerfumeShelf } from "@/components/ui/perfume-shelf";
-import { ReliefPaper } from "@/components/ui/relief-paper";
-import { Snow } from "@/components/ui/snow";
-import { SiteNav } from "@/components/ui/site-nav";
-import { CursorGlow } from "@/components/ui/cursor-glow";
-import { HeadingSmear } from "@/components/ui/heading-smear";
+import { AromasInvite } from "@/components/ui/aromas-invite";
 import type { RingSpec } from "@/components/ui/glass-showcase/glass-ring";
 import { getAroma, type AromaWithImages } from "@/data/aromas";
 import { GLASS_RING } from "@/data/glass-ring";
 import { PHOTO_BOTTLES } from "@/data/photo-bottles";
 
 /**
- * Главная витрина: Out of the Blue — по листу из 6 снимков, остальные — фото-флаконы
+ * Главная — 3D-витрина: Out of the Blue — по листу из 6 снимков, остальные — фото-флаконы
  * с листов «спереди | сбоку | сзади» (тот же приём, что в out-of-the-blue-3d.html).
+ * Полки со всеми ароматами — на отдельной странице /aromaty (главная легче).
  */
 const ring: RingSpec[] = [
   ...GLASS_RING.filter((g) => g.slug === "clive-christian-out-of-the-blue"),
@@ -25,14 +21,8 @@ const ringItems = ring.map((s) => getAroma(slugOf(s))).filter((a): a is AromaWit
 export default function Home() {
   return (
     <main>
-      {/* фон всего сайта — бумага с гипсовым рельефом: проступает под курсором */}
-      <ReliefPaper className="fixed inset-0 -z-10" />
-      <SiteNav />
       <PerfumeCarousel items={ringItems} glass={ring} />
-      <PerfumeShelf />
-      <Snow />
-      <CursorGlow />
-      <HeadingSmear />
+      <AromasInvite />
     </main>
   );
 }

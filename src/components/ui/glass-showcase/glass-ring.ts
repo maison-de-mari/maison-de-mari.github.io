@@ -905,6 +905,8 @@ export class GlassRing {
     this.extra.forEach((x) => x.dispose());
     this.env.dispose();
     this.renderer.dispose();
+    // уходим со страницы витрины — сразу отдаём контекст видеокарты (иначе при переходах туда-обратно копятся)
+    this.renderer.forceContextLoss();
     cv.remove();
   }
 }

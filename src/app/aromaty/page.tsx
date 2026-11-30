@@ -1,0 +1,16 @@
+import type { Metadata } from "next";
+import { PerfumeShelf } from "@/components/ui/perfume-shelf";
+
+export const metadata: Metadata = {
+  title: "Все ароматы — Maison De Mari",
+  description: "Полки бутика по настроениям: цветочные, гурманские, древесные и свежие ароматы. Распив 5 и 10 мл и флаконы под заказ.",
+};
+
+/** Все ароматы бутика — стеклянные полки по настроениям (отдельно от 3D-витрины, чтобы главная была лёгкой) */
+export default function Aromas() {
+  return (
+    <main className="pt-10 sm:pt-14">
+      <PerfumeShelf />
+    </main>
+  );
+}

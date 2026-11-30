@@ -2,18 +2,12 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart";
 import { setTheme, useTheme } from "@/lib/theme";
-import { MOODS, type Mood } from "@/data/moods";
+import { MOODS, MOOD_TITLE, type Mood } from "@/data/moods";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-
-const MOOD_TITLE: Record<Mood, string> = {
-  floral: "Цветочные",
-  gourmand: "Гурманские",
-  woody: "Древесные",
-  fresh: "Свежие",
-};
 
 type Where = "ring" | "shelf" | Mood;
 
@@ -25,8 +19,12 @@ const RAIL: { id: "ring" | Mood; label: string }[] = [{ id: "ring", label: "Ви
  *   (Витрина, затем полки по настроениям); подписи — при наведении и коротко при смене раздела.
  * Телефон и планшет: те же разделы строкой кнопок («Витрина», «Ароматы», корзина).
  * Раздел, где сейчас посетитель, подсвечен золотом.
+ * Витрина — главная страница, полки со всеми ароматами — /aromaty: из одной в другую — переходом, внутри — прокруткой.
  */
 export function SiteNav() {
+  const path = usePathname() ?? "/";
+  const router = useRouter();
+  const onShelfPage = path.startsWith("/aromaty");
   const [where, setWhere] = useState<Where>("ring");
   const [scrolled, setScrolled] = useState(false);
 
@@ -45,15 +43,21 @@ export function SiteNav() {
       setWhere(w);
     };
     on();
+    // после перехода страница ещё дорисовывается — уточняем раздел чуть позже
+    const t = window.setTimeout(on, 400);
     window.addEventListener("scroll", on, { passive: true });
     window.addEventListener("resize", on);
     return () => {
+      window.clearTimeout(t);
       window.removeEventListener("scroll", on);
       window.removeEventListener("resize", on);
     };
-  }, []);
+  }, [path]);
 
   const go = (id: "top" | "shelf" | Mood) => {
+    // витрина и полки — разные страницы: переходим, а внутри страницы — прокручиваем
+    if (id === "top" && onShelfPage) return router.push(`${BASE}/`);
+    if (id !== "top" && !onShelfPage) return router.push(`${BASE}/aromaty/${id === "shelf" ? "" : `#mood-${id}`}`);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const el = id === "top" ? null : document.getElementById(id === "shelf" ? "shelf" : `mood-${id}`);
     const top = el ? el.getBoundingClientRect().top + window.scrollY - (id === "shelf" ? 0 : 96) : 0;

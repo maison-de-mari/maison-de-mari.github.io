@@ -15,7 +15,7 @@ import { AnimatePresence, LayoutGroup, animate, motion, useMotionValue, useReduc
 import { ChevronLeft, Minus, Plus } from "lucide-react";
 import { aromas as ALL, FRONT_ONLY, minSum, minUsd, type AromaWithImages } from "@/data/aromas";
 import { DETAILS, NOTE, type Note } from "@/data/notes";
-import { MOODS, MOOD_OF, type Mood } from "@/data/moods";
+import { MOODS, MOOD_OF, MOOD_TITLE } from "@/data/moods";
 import { cart, sum, useCart } from "@/lib/cart";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 
@@ -26,12 +26,6 @@ const img = (slug: string, view: "front" | "back" | "side") => `${BASE}/models/$
 /** облегчённое фото (640 px) — для полки, где флакон небольшой */
 const thumb = (slug: string) => `${BASE}/ring/${slug}-front.webp`;
 
-const MOOD_TITLE: Record<Mood, string> = {
-  floral: "Цветочные",
-  gourmand: "Гурманские",
-  woody: "Древесные",
-  fresh: "Свежие",
-};
 
 /** Плоские флаконы — у них есть фото сбоку; толщина относительно ширины (для поворота) */
 const FLAT: Record<string, number> = {
