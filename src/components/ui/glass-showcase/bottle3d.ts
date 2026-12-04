@@ -34,6 +34,9 @@ export type Bottle3DSpec = {
   /** плотная жидкость: светится своим цветом и не показывает сквозь себя соседние флаконы витрины
    *  (в кольце прозрачная жидкость преломляла их — казалось, что внутри флакона лежат другие флаконы) */
   solid?: boolean;
+  /** у плотной жидкости — насколько она прозрачная (0 — плотная, как медный PHLUR; ~0,7 — белая прозрачная вода);
+   *  фон за ней размыт матовостью, поэтому соседние флаконы не видны чётко */
+  clarity?: number;
   label?: string;
   /** этикетка — печать прямо на стекле (картинка с прозрачным фоном), а не бумага */
   labelPrint?: boolean;
@@ -54,11 +57,12 @@ const RINGS = 16;
 
 type Ring = { a: number; b: number; n: number; y: number };
 
-/** точки сечения-суперэллипса (n = 2 — эллипс, больше — прямоугольник со скруглёнными углами); t = 0 — перёд (+z) */
+/** точки сечения-суперэллипса (n = 2 — эллипс, больше — прямоугольник со скруглёнными углами); начало — сзади (−z) */
 function outline(a: number, b: number, n: number): [number, number][] {
   const p = 2 / n;
   return Array.from({ length: SEG + 1 }, (_, j) => {
-    const t = (j / SEG) * Math.PI * 2;
+    // начало круга — сзади (π): шов сечения не виден спереди (раньше — вертикальная линия посередине флакона)
+    const t = (j / SEG) * Math.PI * 2 + Math.PI;
     const s = Math.sin(t);
     const c = Math.cos(t);
     return [a * Math.sign(s) * Math.abs(s) ** p, b * Math.sign(c) * Math.abs(c) ** p];
@@ -302,6 +306,18 @@ export function buildBottle(
     ),
     baseMat,
   );
+  if (spec.solid) {
+    // толстое дно — заметный стеклянный блок: светлое стекло с оттенком парфюма, глянец и блики окружения
+    baseMat.transmission = 0;
+    baseMat.color.set(0xffffff).lerp(new THREE.Color(spec.color), 0.28);
+    baseMat.emissive.set(spec.color).multiplyScalar(0.08);
+    baseMat.roughness = 0.04;
+    baseMat.clearcoat = 1;
+    baseMat.clearcoatRoughness = 0.02;
+    baseMat.envMapIntensity = 1.6;
+    baseMat.transparent = true;
+    baseMat.opacity = 0.9;
+  }
   bottle.add(baseGlass);
 
   // ── жидкость
@@ -323,12 +339,15 @@ export function buildBottle(
   patchThickness(liqMat, 0.25, 1.5);
   if (spec.solid) {
     // плотный парфюм: свой цвет + мягкое свечение изнутри + глянцевые блики окружения, без преломления сцены
-    liqMat.transmission = 0;
+    const clear = spec.clarity ?? 0;
+    liqMat.transmission = clear;
+    liqMat.thickness = 1.2;
+    liqMat.attenuationDistance = 6;
     liqMat.color.copy(liqCol);
     // светлому парфюму — меньше свечения (иначе плоский, как бумага), тёмному — больше (светится изнутри)
     const glow = 0.12 + 0.24 * (1 - liqCol.getHSL({ h: 0, s: 0, l: 0 }).l);
     liqMat.emissive.copy(liqCol).multiplyScalar(glow);
-    liqMat.roughness = 0.14;
+    liqMat.roughness = 0.14 + clear * 0.32; // матовость: фон за жидкостью — мягкое пятно, а не флаконы
     liqMat.clearcoat = 1;
     liqMat.clearcoatRoughness = 0.04;
     liqMat.envMapIntensity = 1.1;
@@ -347,13 +366,15 @@ export function buildBottle(
     }),
   );
   if (spec.solid) {
-    capLiqMat.transmission = 0;
+    capLiqMat.transmission = (spec.clarity ?? 0) * 0.8;
+    capLiqMat.roughness = 0.1 + (spec.clarity ?? 0) * 0.3;
     capLiqMat.color.copy(liqCol).lerp(new THREE.Color(0xffffff), 0.12);
     capLiqMat.emissive.copy(liqCol).multiplyScalar(0.3);
     capLiqMat.roughness = 0.08;
   }
-  const la = ia - 0.004;
-  const lb = ib - 0.004;
+  // у плотной жидкости — до самой наружной стенки: в зазоре толщиной в стенку просвечивал фон (тёмные линии)
+  const la = spec.solid ? a - 0.012 : ia - 0.004;
+  const lb = spec.solid ? b - 0.012 : ib - 0.004;
   const base = outline(la, lb, n); // точки сечения жидкости
   // нормали сечения — наружу
   const bn = base.map((_, j) => {
@@ -448,7 +469,7 @@ export function buildBottle(
   );
   tube.position.set(Math.min(0.1, la * 0.2), BASE + 0.1 + tubeLen / 2, 0.05);
   tube.rotation.z = -0.03;
-  bottle.add(tube);
+  if (!spec.solid) bottle.add(tube); // в плотной жидкости трубку не видно
 
   // ── крышка, воротничок (непрозрачные части)
   for (const p of sh.parts) {

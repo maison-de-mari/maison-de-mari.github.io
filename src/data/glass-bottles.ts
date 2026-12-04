@@ -10,16 +10,17 @@ import type { Bottle3DSpec } from "@/components/ui/glass-showcase/bottle3d";
  *  «UNCOVERED EST 1872» — с того же снимка, на передней стенке. */
 export const UNCOVERED_GLASS: Bottle3DSpec = {
   slug: "clive-christian-uncovered",
-  color: "#f1ece2",
+  color: "#f6f3ec",
   fill: 1,
   solid: true,
+  clarity: 0.72,
   label: "/labels/clive-christian-uncovered.png",
   labelPrint: true,
   shape: {
     aspect: 0.4087,
     body: { kind: "rect", top: 0.396, depth: 0.55, cut: 0.08, shoulder: 0.02 },
     parts: [
-      { kind: "round", top: 0.344, bottom: 0.396, width: 0.618, finish: "glass" },
+      { kind: "round", top: 0.344, bottom: 0.396, width: 0.5, finish: "glass" },
       // хромированная втулка распылителя под воротничком (на снимке — серебро, а не пустое стекло)
       { kind: "round", top: 0.3, bottom: 0.405, width: 0.5, finish: "silver" },
     ],
