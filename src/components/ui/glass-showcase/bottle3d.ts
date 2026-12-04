@@ -29,6 +29,8 @@ export type Bottle3DSpec = {
   slug: string;
   color: string;
   fill?: number;
+  /** насыщенность парфюма 0…1: 0 — светлый, прозрачный; 1 — густой, почти непрозрачный (как медный PHLUR) */
+  deep?: number;
   label?: string;
   /** этикетка — печать прямо на стекле (картинка с прозрачным фоном), а не бумага */
   labelPrint?: boolean;
@@ -298,15 +300,17 @@ export function buildBottle(
 
   // ── жидкость
   const liqCol = new THREE.Color(spec.color);
+  const deep = spec.deep ?? 0;
   const liqMat = keep(
     new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
+      // густой парфюм: цвет набирается в толще (короткое поглощение), сама жидкость остаётся прозрачной — светится
+      color: new THREE.Color(0xffffff).lerp(liqCol, deep * 0.22),
       transmission: 1,
       ior: 1.36,
       thickness: 1.5,
       roughness: 0,
       attenuationColor: liqCol.clone(),
-      attenuationDistance: 2.4,
+      attenuationDistance: 2.4 * (1 - deep * 0.85),
       envMapIntensity: 0.9,
     }),
   );

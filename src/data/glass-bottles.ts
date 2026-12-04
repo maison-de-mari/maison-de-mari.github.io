@@ -34,3 +34,25 @@ export const UNCOVERED_GLASS: Bottle3DSpec = {
     heightPx: 1306,
   },
 };
+
+/** PHLUR Vanilla Skin Hair & Body Fragrance Mist: круглый флакон из прозрачного стекла с янтарной жидкостью,
+ *  глянцевая чёрная крышка со скруглённым верхом; надписи — чёткие (векторные, Century Gothic), расположение —
+ *  как на флаконе в ролике бренда. Пропорции замерены по ролику: флакон 258 × 667 px, крышка — верхние 224 px. */
+export const PHLUR_GLASS: Bottle3DSpec = {
+  slug: "phlur-vanilla-skin",
+  color: "#d2741c",
+  fill: 0.96,
+  deep: 0.8,
+  label: "/labels/phlur-vanilla-skin.png",
+  labelPrint: true,
+  shape: {
+    aspect: 0.387,
+    body: { kind: "round", top: 0.336, depth: 1 },
+    parts: [
+      { kind: "round", top: 0.3, bottom: 0.336, width: 0.7, finish: "glass" },
+      { kind: "round", top: 0.035, bottom: 0.336, width: 0.7, finish: "black" },
+      { kind: "dome", top: 0, bottom: 0.07, width: 0.7, finish: "black" },
+    ],
+    label: [0.08, 0.36, 0.92, 0.9],
+  },
+};
