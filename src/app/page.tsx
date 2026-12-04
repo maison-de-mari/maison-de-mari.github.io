@@ -3,6 +3,7 @@ import { AromasInvite } from "@/components/ui/aromas-invite";
 import type { RingSpec } from "@/components/ui/glass-showcase/glass-ring";
 import { getAroma, type AromaWithImages } from "@/data/aromas";
 import { PHOTO_BOTTLES } from "@/data/photo-bottles";
+import { UNCOVERED_GLASS } from "@/data/glass-bottles";
 
 /**
  * Главная — 3D-витрина: все флаконы — фото-флаконы с листов «спереди | сбоку | сзади» по настоящим снимкам
@@ -11,9 +12,11 @@ import { PHOTO_BOTTLES } from "@/data/photo-bottles";
  */
 const FIRST = ["clive-christian-out-of-the-blue", "clive-christian-uncovered"];
 const ring: RingSpec[] = [
-  ...FIRST.flatMap((slug) => PHOTO_BOTTLES.filter((p) => p.slug === slug)),
-  ...PHOTO_BOTTLES.filter((p) => !FIRST.includes(p.slug)),
-].map((photo) => ({ photo }));
+  ...PHOTO_BOTTLES.filter((p) => p.slug === FIRST[0]).map((photo) => ({ photo })),
+  // Uncovered — стеклянный флакон, собранный в коде: прозрачное стекло, белая жидкость, гравировка
+  UNCOVERED_GLASS,
+  ...PHOTO_BOTTLES.filter((p) => !FIRST.includes(p.slug)).map((photo) => ({ photo })),
+];
 const slugOf = (s: RingSpec) => ("photo" in s ? s.photo.slug : s.slug);
 const ringItems = ring.map((s) => getAroma(slugOf(s))).filter((a): a is AromaWithImages => !!a);
 
