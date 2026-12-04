@@ -10,14 +10,19 @@ import type { Bottle3DSpec } from "@/components/ui/glass-showcase/bottle3d";
  *  «UNCOVERED EST 1872» — с того же снимка, на передней стенке. */
 export const UNCOVERED_GLASS: Bottle3DSpec = {
   slug: "clive-christian-uncovered",
-  color: "#f3efe6",
-  fill: 0.85,
+  color: "#f1ece2",
+  fill: 1,
+  solid: true,
   label: "/labels/clive-christian-uncovered.png",
   labelPrint: true,
   shape: {
     aspect: 0.4087,
-    body: { kind: "rect", top: 0.396, depth: 0.55, cut: 0.08 },
-    parts: [{ kind: "round", top: 0.344, bottom: 0.396, width: 0.618, finish: "glass" }],
+    body: { kind: "rect", top: 0.396, depth: 0.55, cut: 0.08, shoulder: 0.02 },
+    parts: [
+      { kind: "round", top: 0.344, bottom: 0.396, width: 0.618, finish: "glass" },
+      // хромированная втулка распылителя под воротничком (на снимке — серебро, а не пустое стекло)
+      { kind: "round", top: 0.3, bottom: 0.405, width: 0.5, finish: "silver" },
+    ],
     label: [0.146, 0.488, 0.854, 0.744],
   },
   photoCap: {
@@ -40,14 +45,14 @@ export const UNCOVERED_GLASS: Bottle3DSpec = {
  *  как на флаконе в ролике бренда. Пропорции замерены по ролику: флакон 258 × 667 px, крышка — верхние 224 px. */
 export const PHLUR_GLASS: Bottle3DSpec = {
   slug: "phlur-vanilla-skin",
-  color: "#d2741c",
-  fill: 0.96,
-  deep: 0.8,
+  color: "#b4581a",
+  fill: 1,
+  solid: true,
   label: "/labels/phlur-vanilla-skin.png",
   labelPrint: true,
   shape: {
     aspect: 0.387,
-    body: { kind: "round", top: 0.336, depth: 1 },
+    body: { kind: "round", top: 0.336, depth: 1, shoulder: 0.022 },
     parts: [
       { kind: "round", top: 0.3, bottom: 0.336, width: 0.7, finish: "glass" },
       { kind: "round", top: 0.035, bottom: 0.336, width: 0.7, finish: "black" },

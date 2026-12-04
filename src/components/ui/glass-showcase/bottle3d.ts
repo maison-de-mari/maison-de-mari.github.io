@@ -19,7 +19,7 @@ export type Part = { kind: "round" | "rect" | "dome" | "crown"; top: number; bot
 export type Shape = {
   /** ширина / высота флакона на фото анфас */
   aspect: number;
-  body: { kind: "round" | "rect"; top: number; width?: number; depth?: number; cut?: number };
+  body: { kind: "round" | "rect"; top: number; width?: number; depth?: number; cut?: number; /** высота плечиков, доля высоты (по умолчанию — по форме) */ shoulder?: number };
   /** части над корпусом: top/bottom — доли высоты сверху, width — доля ширины */
   parts: Part[];
   /** где на фото этикетка: доли ширины и высоты (x0, y0, x1, y1) */
@@ -31,6 +31,9 @@ export type Bottle3DSpec = {
   fill?: number;
   /** насыщенность парфюма 0…1: 0 — светлый, прозрачный; 1 — густой, почти непрозрачный (как медный PHLUR) */
   deep?: number;
+  /** плотная жидкость: светится своим цветом и не показывает сквозь себя соседние флаконы витрины
+   *  (в кольце прозрачная жидкость преломляла их — казалось, что внутри флакона лежат другие флаконы) */
+  solid?: boolean;
   label?: string;
   /** этикетка — печать прямо на стекле (картинка с прозрачным фоном), а не бумага */
   labelPrint?: boolean;
@@ -181,7 +184,7 @@ export function buildBottle(
   const b = bd / 2;
   const n = round ? 2 : Math.max(4, 0.9 / (sh.body.cut ?? 0.12));
   const bodyTopY = (1 - sh.body.top) * HT;
-  const shoulder = Math.min(bodyTopY * 0.12, round ? 0.08 * HT : 0.035 * HT);
+  const shoulder = sh.body.shoulder !== undefined ? sh.body.shoulder * HT : Math.min(bodyTopY * 0.12, round ? 0.08 * HT : 0.035 * HT);
   const straightTop = bodyTopY - shoulder;
 
   const scene = new THREE.Scene();
@@ -223,7 +226,10 @@ export function buildBottle(
       vertexShader:
         "varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}",
       fragmentShader:
-        "varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.6);gl_FragColor=vec4(0.20,0.25,0.24,f*0.6);}",
+        // у флаконов с плотной жидкостью край — светлый, стеклянный (тёмный край на светлом казался чёрной рамкой)
+        spec.solid
+          ? "varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2);gl_FragColor=vec4(0.93,0.94,0.95,f*0.55);}"
+          : "varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.6);gl_FragColor=vec4(0.20,0.25,0.24,f*0.6);}",
     }),
   );
   const reflMat = keep(
@@ -315,6 +321,18 @@ export function buildBottle(
     }),
   );
   patchThickness(liqMat, 0.25, 1.5);
+  if (spec.solid) {
+    // плотный парфюм: свой цвет + мягкое свечение изнутри + глянцевые блики окружения, без преломления сцены
+    liqMat.transmission = 0;
+    liqMat.color.copy(liqCol);
+    // светлому парфюму — меньше свечения (иначе плоский, как бумага), тёмному — больше (светится изнутри)
+    const glow = 0.12 + 0.24 * (1 - liqCol.getHSL({ h: 0, s: 0, l: 0 }).l);
+    liqMat.emissive.copy(liqCol).multiplyScalar(glow);
+    liqMat.roughness = 0.14;
+    liqMat.clearcoat = 1;
+    liqMat.clearcoatRoughness = 0.04;
+    liqMat.envMapIntensity = 1.1;
+  }
   const capLiqMat = keep(
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
@@ -328,6 +346,12 @@ export function buildBottle(
       side: THREE.DoubleSide,
     }),
   );
+  if (spec.solid) {
+    capLiqMat.transmission = 0;
+    capLiqMat.color.copy(liqCol).lerp(new THREE.Color(0xffffff), 0.12);
+    capLiqMat.emissive.copy(liqCol).multiplyScalar(0.3);
+    capLiqMat.roughness = 0.08;
+  }
   const la = ia - 0.004;
   const lb = ib - 0.004;
   const base = outline(la, lb, n); // точки сечения жидкости
