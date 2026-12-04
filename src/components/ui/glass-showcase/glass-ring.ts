@@ -5,6 +5,7 @@ import { LivingRing } from "./living-ring";
 import { getTheme, onTheme } from "@/lib/theme";
 import { isCovered, onCovered } from "@/lib/cover";
 import type { PhotoBottleData } from "@/data/photo-bottles";
+import { FRONT_ONLY } from "@/data/aromas";
 
 /** флакон витрины: стеклянный 3D (Bottle3DSpec) или фото-флакон с листа снимков */
 export type RingSpec = Bottle3DSpec | { photo: PhotoBottleData };
@@ -49,7 +50,7 @@ export class GlassRing {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
   // spin — свой поворот флакона (крутят в крупном плане), spinV — его инерция; spread — насколько отодвинут в сторону
-  private bottles: { b: RingBottle; g: THREE.Group; box: THREE.Box3; spin: number; spinV: number; spread: number; lift: number; landed: boolean; rose: boolean; refl: THREE.Mesh[]; under: { o: THREE.Object3D; y: number; m: THREE.Material | null; op: number }[] }[] = [];
+  private bottles: { b: RingBottle; g: THREE.Group; box: THREE.Box3; fo: boolean; spin: number; spinV: number; spread: number; lift: number; landed: boolean; rose: boolean; refl: THREE.Mesh[]; under: { o: THREE.Object3D; y: number; m: THREE.Material | null; op: number }[] }[] = [];
   /** появление: флаконы по очереди спускаются сверху в воду (−1 — ещё не началось) */
   private introT = -1;
   private spinning = false; // тянут открытый флакон, а не кольцо
@@ -225,7 +226,8 @@ export class GlassRing {
         [...pb.scene.children].forEach((c) => g.add(c));
         this.scene.add(g);
         const refl = this.living.mirror(g);
-        this.bottles.push({ b: pb, g, box: new THREE.Box3(), spin: 0, spinV: 0, spread: 0, lift: 0, landed: false, rose: false, refl, under: this.underOf(g) });
+        // fo — есть только настоящий снимок спереди: флакон всегда лицом, без ручного вращения (как на полках)
+        this.bottles.push({ b: pb, g, box: new THREE.Box3(), fo: FRONT_ONLY.has(spec.photo.slug), spin: 0, spinV: 0, spread: 0, lift: 0, landed: false, rose: false, refl, under: this.underOf(g) });
         return;
       }
       let tex: THREE.Texture | undefined;
@@ -251,7 +253,7 @@ export class GlassRing {
       [...b.scene.children].forEach((c) => g.add(c));
       this.scene.add(g);
       const refl = this.living.mirror(g);
-      this.bottles.push({ b, g, box: new THREE.Box3(), spin: 0, spinV: 0, spread: 0, lift: 0, landed: false, rose: false, refl, under: this.underOf(g) });
+      this.bottles.push({ b, g, box: new THREE.Box3(), fo: false, spin: 0, spinV: 0, spread: 0, lift: 0, landed: false, rose: false, refl, under: this.underOf(g) });
     });
 
     // «уменьшить движение» — флаконы сразу на местах
@@ -517,7 +519,7 @@ export class GlassRing {
         if (this.spinning && this.sel !== null) {
           // крутим открытый флакон вокруг своей оси
           const x = this.bottles[this.sel];
-          const da = ((e.clientX - this.prevX) / this.host.clientWidth) * Math.PI * (this.portrait ? 3 : 2.4);
+          const da = x.fo ? 0 : ((e.clientX - this.prevX) / this.host.clientWidth) * Math.PI * (this.portrait ? 3 : 2.4);
           x.spin += da;
           x.spinV = x.spinV * 0.6 + (da / dt) * 0.4;
         } else {
@@ -815,11 +817,12 @@ export class GlassRing {
         u.o.position.y = u.y - up / this.S;
         if (u.m) u.m.opacity = u.op * show * (1 - 0.4 * x.lift);
       }
-      // основание — своя точка подиума (на круге или на дуге), флакон вертикален и смотрит наружу
-      // основание — своя точка подиума; изнутри флаконы плавно поворачиваются лицом к центру
+      // основание — своя точка подиума (на круге или на дуге); флакон вертикален и всегда смотрит лицом
+      // на зрителя — как на полках: видна настоящая лицевая сторона, а не додуманные бока
       const th = lv.theta(a);
       lv.at(th, 0, up, x.g.position);
-      x.g.rotation.y = th + x.spin + twirl + Math.PI * sm(0.1, 0.3, pu);
+      const cp = this.camera.position;
+      x.g.rotation.y = Math.atan2(cp.x - x.g.position.x, cp.z - x.g.position.z) + x.spin + twirl;
       const s = x.b.state;
       // крен от вращения кольца (флакон «отстаёт»), плюс наклон к курсору при наведении
       const h = this.hover && this.hover.i === i && this.sel === null ? this.hover : null;
