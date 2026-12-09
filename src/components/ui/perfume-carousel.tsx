@@ -14,7 +14,7 @@ import { quality, useQuality } from "@/lib/quality";
  * Круглая 3D-витрина Maison De Mari (по мотивам Deck Rack Add To Cart).
  * Флаконы стоят по кругу на лакированном подиуме-циферблате: витрину крутят пальцем или мышью.
  * Нажатие на флакон — кольцо доворачивает его к зрителю, камера подъезжает, всплывает стеклянная
- * карточка с нотами и ценой. Кнопка «В корзину» переворачивается в воздухе (видно флакон) и
+ * карточка с нотами и ценой. Изнутри витрины (прокрутка) нажатие на флакон тоже открывает карточку — камера стоит. Кнопка «В корзину» переворачивается в воздухе (видно флакон) и
  * приземляется надписью «В корзине», счётчик корзины в углу перекатывается.
  */
 
@@ -63,10 +63,11 @@ export function PerfumeCarousel({
   // в крупном плане — к соседнему аромату, не возвращаясь к витрине
   const go = useCallback(
     (d: number) => {
-      if (sel === null) return;
+      // изнутри витрины соседей листает прокрутка — стрелок нет
+      if (sel === null || inside) return;
       pick((sel + d + items.length) % items.length);
     },
-    [sel, items.length, pick],
+    [sel, inside, items.length, pick],
   );
   useEffect(() => {
     if (sel === null) return;
@@ -242,7 +243,7 @@ export function PerfumeCarousel({
           <button
             ref={frontBtn}
             type="button"
-            onClick={() => !inside && pick(front)}
+            onClick={() => pick(front)}
             className="group min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1 text-center"
             aria-label={`${f.brand} ${f.name}, ${priceFrom(f)} — открыть`}
           >
@@ -283,7 +284,7 @@ export function PerfumeCarousel({
 
       <AnimatePresence>
         {sel !== null && <Card key="card" aroma={items[sel]} index={sel} onClose={close} reduce={!!reduce} />}
-        {sel !== null && (
+        {sel !== null && !inside && (
           <motion.div
             key="nav"
             initial={{ opacity: 0 }}

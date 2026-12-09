@@ -93,6 +93,8 @@ export class GlassRing {
   private loader = new THREE.TextureLoader();
   /** раскрытие витрины прокруткой: цель (от ScrollTrigger) и плавное текущее значение, 0 … 1 */
   private unfoldT = 0;
+  /** флакон выбран изнутри витрины: только карточка — кольцо и камера стоят, соседи не расходятся */
+  private peek = false;
   private unfold = 0;
   /** кольцо остановлено на время «внутрь витрины»; psi — куда смотрит камера из центра */
   private frozen = false;
@@ -390,8 +392,12 @@ export class GlassRing {
   select(i: number | null) {
     this.sel = i;
     this.vel = 0;
+    this.peek = i !== null && this.unfoldT > 0.02;
     if (i === null) {
       this.target = null;
+    } else if (this.peek) {
+      // изнутри: флакон уже перед глазами — кольцо не поворачиваем, у основания расходится круг
+      this.dropAt = this.living.time + 0.1;
     } else {
       const want = -i * this.step;
       this.target = want + Math.PI * 2 * Math.round((this.ring - want) / (Math.PI * 2));
@@ -406,8 +412,10 @@ export class GlassRing {
    * флаконы поворачиваются к ней лицом, и прокрутка ведёт взгляд по кругу; обратно — тот же путь до овала.
    */
   setUnfold(p: number) {
-    this.unfoldT = Math.min(1, Math.max(0, p));
-    if (this.unfoldT > 0.001 && this.sel !== null) this.ev.onEmpty();
+    const t = Math.min(1, Math.max(0, p));
+    // прокрутили — открытая карточка закрывается (её флакон уходит из вида)
+    if (t !== this.unfoldT && t > 0.001 && this.sel !== null) this.ev.onEmpty();
+    this.unfoldT = t;
     this.loop();
   }
 
@@ -576,8 +584,7 @@ export class GlassRing {
       this.loop();
       return;
     }
-    // раскрытая дуга — только для просмотра прокруткой; выбор флакона — в овале
-    if (this.unfold > 0.02) return;
+    // и в овале, и изнутри витрины нажатие на флакон открывает его карточку (изнутри — без подъезда камеры)
     const i = this.pick(e);
     if (i !== null) this.ev.onPick(i);
     else this.ev.onEmpty();
@@ -716,7 +723,7 @@ export class GlassRing {
 
     if (this.introT >= 0) this.introT += dt;
     const f0 = this.focus;
-    this.focus += ((this.sel !== null ? 1 : 0) - this.focus) * damp(2.6);
+    this.focus += ((this.sel !== null && !this.peek ? 1 : 0) - this.focus) * damp(2.6);
     if (Math.abs(this.focus - f0) > 1e-4) moving = true;
     const f = this.focus * this.focus * (3 - 2 * this.focus);
     this.camera.position.lerpVectors(this.base.pos, this.near.pos, f);
@@ -758,7 +765,7 @@ export class GlassRing {
       let a = i * this.step + this.ring;
       // в крупном плане соседи расходятся в стороны: ближние уходят из кадра, дальние — задний план
       // (плавно — при листании стрелками новый выбранный выезжает на место, прежний отходит)
-      const want = this.sel !== null && this.sel !== i ? 1 : 0;
+      const want = this.sel !== null && !this.peek && this.sel !== i ? 1 : 0;
       x.spread += (want - x.spread) * damp(5);
       if (Math.abs(want - x.spread) > 1e-3) moving = true;
       if (x.spread * f > 1e-4) {
