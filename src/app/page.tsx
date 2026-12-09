@@ -21,7 +21,7 @@ const ringItems = ring.map((s) => getAroma(slugOf(s))).filter((a): a is AromaWit
 
 export default function Home() {
   return (
-    <main>
+    <main id="main" tabIndex={-1} className="outline-none">
       <PerfumeCarousel items={ringItems} glass={ring} />
       <AromasInvite />
     </main>

@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f4ef",
+  themeColor: "#f1efea",
   width: "device-width",
   initialScale: 1,
 };
@@ -45,6 +45,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
+        {/* с клавиатуры: первым Tab — сразу к содержимому, мимо меню */}
+        <a
+          href="#main"
+          className="sr-only rounded-full bg-card px-5 py-3 text-sm text-ink shadow-lg ring-1 ring-gold/40 focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100]"
+        >
+          Перейти к содержимому
+        </a>
         <SiteNav />
         {children}
         {/* подвал: гипсовый барельеф MDM, как заказать, доставка, контакты */}

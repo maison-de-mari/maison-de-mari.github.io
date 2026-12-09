@@ -23,7 +23,7 @@ export function setTheme(t: Theme) {
   } catch {
     /* приватный режим — тема живёт до перезагрузки */
   }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "dark" ? "#242322" : "#f7f4ef");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "dark" ? "#262524" : "#f1efea");
   window.setTimeout(() => h.classList.remove("theme-fade"), 800);
 }
 

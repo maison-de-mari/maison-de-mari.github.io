@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 /** Все ароматы бутика — стеклянные полки по настроениям (отдельно от 3D-витрины, чтобы главная была лёгкой) */
 export default function Aromas() {
   return (
-    <main className="pt-10 sm:pt-14">
+    <main id="main" tabIndex={-1} className="pt-10 outline-none sm:pt-14">
       <PerfumeShelf />
     </main>
   );

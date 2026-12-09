@@ -53,6 +53,14 @@ html[data-theme="dark"] {
 /* фон сайта — чистая тёплая бумага, без картинок (гипсовый рельеф с листьями убран) */
 html {
   background: var(--color-paper);
+  /* касание без серой вспышки и без задержки двойного тапа */
+  -webkit-tap-highlight-color: transparent;
+}
+a,
+button,
+[role="button"],
+[role="radio"] {
+  touch-action: manipulation;
 }
 html,
 body {

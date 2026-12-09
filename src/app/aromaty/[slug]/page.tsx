@@ -29,7 +29,7 @@ export default async function AromaPage({ params }: { params: Promise<{ slug: st
   const { slug } = await params;
   if (!getAroma(slug)) notFound();
   return (
-    <main className="pt-10 sm:pt-14">
+    <main id="main" tabIndex={-1} className="pt-10 outline-none sm:pt-14">
       <PerfumeShelf initial={slug} />
     </main>
   );
