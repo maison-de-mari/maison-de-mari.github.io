@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { buildBottle, HT, softboxEnv, type Bottle3DSpec } from "./bottle3d";
 import { buildPhotoBottle } from "./photo-bottle";
-import { LivingRing } from "./living-ring";
+import { DrawerPedestal } from "./drawer-pedestal";
 import { getTheme, onTheme } from "@/lib/theme";
 import { isCovered, onCovered } from "@/lib/cover";
 import type { PhotoBottleData } from "@/data/photo-bottles";
@@ -63,7 +63,7 @@ export class GlassRing {
   /** масштаб флаконов на кольце: при многих флаконах — меньше, чтобы им было просторно */
   private S: number;
   private extra: { dispose(): void }[] = [];
-  private living: LivingRing;
+  private living: DrawerPedestal;
   /** вода живёт и в покое (нет «уменьшить движение») */
   private alive: boolean;
   private touch: boolean;
@@ -183,7 +183,8 @@ export class GlassRing {
     this.R = Math.max(maxW * 1.05, gap / (2 * Math.sin(this.step / 2)));
     // канал воды: флаконы стоят посередине, по бокам — место для лепестков
     const dh = Math.max(...specs.map(depthOf)) * this.S;
-    this.living = new LivingRing({ R: this.R, half: dh + Math.max(0.75, HT * this.S * 0.22), dh, touch, env: this.env, deep: HT * this.S * 1.3 });
+    // подиум — круглая гипсовая тумба с ящиками; флаконы стоят на столешнице
+    this.living = new DrawerPedestal({ R: this.R, half: dh + Math.max(0.75, HT * this.S * 0.22), touch, bh: HT * this.S });
     this.scene.add(this.living.group);
     // тема: подиум и вода перекрашиваются плавно
     this.living.setDark(getTheme() === "dark", true);

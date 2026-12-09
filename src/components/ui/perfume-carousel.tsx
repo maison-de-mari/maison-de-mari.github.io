@@ -241,6 +241,11 @@ export function PerfumeCarousel({
         className={`absolute inset-x-0 bottom-0 z-10 flex flex-col items-center px-4 pb-5 sm:pb-8 ${open ? "pointer-events-none" : "pointer-events-auto"}`}
         aria-hidden={open}
       >
+        {/* мягкое светлое пятно под подписью: название читается и поверх тумбы с ящиками */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 mx-auto h-[150%] max-w-3xl bg-[radial-gradient(ellipse_50%_55%_at_50%_62%,color-mix(in_srgb,var(--color-paper)_88%,transparent),transparent)]"
+        />
         <div className="flex w-full max-w-xl items-center justify-between gap-3">
           <div className={`transition-opacity duration-500 ${inside ? "pointer-events-none opacity-0" : ""}`}>
             <Arrow dir={-1} onClick={() => ring.current?.turn(-1)} />
