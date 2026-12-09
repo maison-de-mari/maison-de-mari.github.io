@@ -97,7 +97,7 @@ export class TurnTable {
     );
     this.stand = k(new THREE.MeshStandardMaterial({ map: tex("/room/marble.webp", 0.35, 0.35), roughness: 0.12, envMapIntensity: 1.15, fog: false }));
     this.plaster = k(new THREE.MeshStandardMaterial({ color: "#efe6d8", roughness: 0.5, envMapIntensity: 1.1, fog: false }));
-    const goldM = k(new THREE.MeshStandardMaterial({ color: "#d2ad6a", metalness: 1, roughness: 0.22, fog: false }));
+    const goldM = k(new THREE.MeshStandardMaterial({ color: "#d2ad6a", metalness: 1, roughness: 0.32, fog: false }));
 
     // столешница: мраморный круг, кромка вниз, золотой кант по краю
     const e = Math.min(0.08, slab * 0.35);
@@ -116,16 +116,16 @@ export class TurnTable {
       o.rotation.x = Math.PI / 2;
       o.position.y = y;
     };
-    torus(Rt - e * 0.15, yTop - e * 0.4, 0.035);
-    torus(Rt + 0.005, yTop - slab * 0.62, 0.02);
+    torus(Rt - e * 0.15, yTop - e * 0.4, 0.055);
+    torus(Rt + 0.01, yTop - slab * 0.62, 0.035);
     // латунные инкрустации в столешнице: по ряду флаконов (под подставками), у края и в середине.
     // Матовая латунь, не зеркальная: на плоском столе зеркальное золото отражает тёмные места окружения и выглядит пунктиром
     // поверх столешницы со сдвигом глубины — иначе на расстоянии кольца мерцают пунктиром (z-fighting)
     const brass = k(new THREE.MeshStandardMaterial({ color: "#c8a464", metalness: 0.35, roughness: 0.42, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     const inlay = (r: number, w: number) => mesh(new THREE.RingGeometry(r - w, r + w, 320).rotateX(-Math.PI / 2).translate(0, yTop + 0.012, 0), brass);
-    inlay(R, 0.055);
-    inlay(Rt - 0.34, 0.035);
-    inlay(R * 0.62, 0.04);
+    inlay(R, 0.075);
+    inlay(Rt - 0.34, 0.05);
+    inlay(R * 0.62, 0.055);
 
     // фриз: гипсовая гирлянда роз и бантов по кругу (бесшовная плитка 825×640)
     const C = Math.max(10, Math.round((TAU * Rb) / ((Hd * 825) / 640)));
@@ -133,8 +133,8 @@ export class TurnTable {
     this.frieze.map!.wrapT = THREE.ClampToEdgeWrapping;
     const cyl = mesh(new THREE.CylinderGeometry(Rb, Rb, Hd, C * 10, 1, true), this.frieze);
     cyl.position.y = yBody - Hd / 2;
-    torus(Rb + 0.015, yBody + 0.01, 0.045);
-    torus(Rb + 0.015, yFoot - 0.02, 0.045);
+    torus(Rb + 0.015, yBody + 0.01, 0.06);
+    torus(Rb + 0.015, yFoot - 0.02, 0.06);
     // низ столешницы над фризом
     mesh(new THREE.RingGeometry(Rb - 0.05, Rt - e * 0.6, 192).rotateX(Math.PI / 2).translate(0, yTop - slab, 0), this.plaster);
     mesh(new THREE.CylinderGeometry(Rb, Rb, yTop - slab - yBody, 192, 1, true).translate(0, (yTop - slab + yBody) / 2, 0), this.plaster);
@@ -148,7 +148,7 @@ export class TurnTable {
       new THREE.Vector2(Rb + 0.1, yFloor),
     ];
     mesh(new THREE.LatheGeometry(pl.reverse(), 192), this.plaster);
-    torus(Rb + 0.135, yFloor + plinthH * 0.55, 0.018);
+    torus(Rb + 0.14, yFloor + plinthH * 0.55, 0.035);
     mesh(new THREE.CircleGeometry(Rb, 96).rotateX(Math.PI / 2).translate(0, yFloor, 0), this.plaster);
 
     // мягкая тень стола на полу (не вращается)
@@ -168,7 +168,7 @@ export class TurnTable {
       new THREE.Vector2(1.04, 0),
     ];
     this.stands = new THREE.InstancedMesh(k(new THREE.LatheGeometry(prof.reverse(), 64)), this.stand, n);
-    this.rims = new THREE.InstancedMesh(k(new THREE.TorusGeometry(1, 0.022, 8, 96)), goldM, n);
+    this.rims = new THREE.InstancedMesh(k(new THREE.TorusGeometry(1, 0.045, 10, 96)), goldM, n);
     this.dot = k(new THREE.MeshBasicMaterial({ map: k(radial([[0, "rgba(60,45,35,0.4)"], [0.6, "rgba(60,45,35,0.18)"], [1, "rgba(60,45,35,0)"]])), transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     this.dots = new THREE.InstancedMesh(k(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), this.dot, n);
     this.dots.renderOrder = -1;

@@ -50,9 +50,9 @@ html[data-theme="dark"] {
 }
 
 
-/* фон — только у html: у body прозрачный, иначе он закрывает фон-сетку (она под страницей, z-index −10) */
+/* фон сайта — чистая тёплая бумага, без картинок (гипсовый рельеф с листьями убран) */
 html {
-  background: var(--color-night);
+  background: var(--color-paper);
 }
 html,
 body {
@@ -87,4 +87,29 @@ body {
 .refl-page {
   -webkit-mask-image: linear-gradient(to top, black, transparent 80%);
   mask-image: linear-gradient(to top, black, transparent 80%);
+}
+
+/* золотая надпись «MAISON DE MARI» под 3D-монограммой (monogram-3d.tsx): золото с бликом, который изредка пробегает */
+.mdm-gold {
+  background: linear-gradient(100deg, #a98338 0%, #d6b36f 30%, #fff1c9 45%, #d6b36f 55%, #8a6427 100%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgb(214 179 111 / 0.35));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mdm-gold {
+    animation: mdm-shine 7s ease-in-out infinite;
+  }
+}
+@keyframes mdm-shine {
+  0%,
+  60% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0% 0;
+  }
 }

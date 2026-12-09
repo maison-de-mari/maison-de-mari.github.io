@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Gilda_Display, Jost, Pinyon_Script, Tinos } from "next/font/google";
 import "./globals.css";
-import { ReliefPaper } from "@/components/ui/relief-paper";
 import { SiteNav } from "@/components/ui/site-nav";
 import { Snow } from "@/components/ui/snow";
 import { HeadingSmear } from "@/components/ui/heading-smear";
@@ -46,8 +45,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
-        {/* фон всего сайта — бумага с гипсовым рельефом: проступает под курсором */}
-        <ReliefPaper className="fixed inset-0 -z-10" />
         <SiteNav />
         {children}
         {/* подвал: гипсовый барельеф MDM, как заказать, доставка, контакты */}

@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { PlasterLogo } from "./plaster-logo";
+import { Monogram3D } from "./monogram-3d";
 import { cartPanel } from "@/lib/cart";
 
 /**
- * Подвал каждой страницы: гипсовый барельеф MDM с золотой надписью, под ним — как заказать, доставка, контакты
+ * Подвал каждой страницы: объёмная 3D-монограмма MDM (мрамор и золото) с золотой надписью, под ним — как заказать, доставка, контакты
  * и нижняя строка. Только подтверждённые факты: заказы и вопросы — Telegram @Maisondemari, город — Ташкент,
  * распив 5 и 10 мл, флаконы под заказ; стоимость и время доставки называет менеджер.
  */
@@ -19,7 +19,7 @@ const link = "text-ink underline decoration-gold/40 underline-offset-4 transitio
 export function SiteFooter() {
   return (
     <footer aria-label="Подвал сайта" className="relative">
-      <PlasterLogo />
+      <Monogram3D />
       <div className="mx-auto max-w-[1040px] px-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-8">
         <div className="grid gap-12 border-t border-gold/30 pt-12 sm:grid-cols-3 sm:gap-10 sm:pt-14">
           <section id="kak-zakazat" aria-labelledby="f-order" className="scroll-mt-28">

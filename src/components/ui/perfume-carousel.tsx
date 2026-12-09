@@ -210,6 +210,8 @@ export function PerfumeCarousel({
         transition={{ duration: 0.4, ease: EASE }}
         className={`pointer-events-none absolute inset-x-0 z-10 px-4 text-center sm:top-24 ${children ? "top-[7.25rem]" : "top-[4.75rem]"}`}
       >
+        {/* мягкое светлое пятно за заголовком: надписи читаются поверх стен зала и люстры */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-[150%] max-w-4xl bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,color-mix(in_srgb,var(--color-paper)_80%,transparent),transparent)]" />
         <RevealText as="p" text="Парфюмерный бутик · Ташкент" className="text-[11px] font-medium uppercase tracking-[0.32em] text-soft" stagger={0.08} />
         <RevealText as="h1" text="Витрина ароматов" className="mt-3 font-serif text-[clamp(2.2rem,5.4vw,4.2rem)] font-light leading-none" delay={0.35} stagger={0.22} />
         {/* эпиграф */}

@@ -159,7 +159,7 @@ export class GlassRing {
     private host: HTMLElement,
     specs: RingSpec[],
     private ev: GlassRingEvents,
-    base = "",
+    private root = "",
     private lite = false,
   ) {
     this.n = specs.length;
@@ -170,7 +170,8 @@ export class GlassRing {
     this.alive = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // сглаживание краёв и на телефоне: мобильные видеокарты делают его почти бесплатно, а без него флаконы «рваные»
     // сглаживание: на мобильных видеокартах почти бесплатно; на слабой видеокарте ПК (большой экран) — дорого
-    const r = (this.renderer = new THREE.WebGLRenderer({ antialias: !lite || touch, alpha: true, powerPreference: "high-performance" }));
+    // сглаживание краёв всегда: без него тонкие золотые линии вращающегося стола «мерцают» лесенкой
+    const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" }));
     r.setClearColor(0x000000, 0); // прозрачный — за витриной виден фон страницы (сетка)
     // на телефоне кольцо по ширине экрана и флаконы мелкие — рисуем в 2× (было 1.5×, выходило мыльно)
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 2 : 1.75));
@@ -195,16 +196,18 @@ export class GlassRing {
     // канал воды: флаконы стоят посередине, по бокам — место для лепестков
     const dh = Math.max(...specs.map(depthOf)) * this.S;
     // стол-карусель: мраморная столешница, у каждого флакона своя подставка; вокруг — гипсовая ротонда
-    const aniso = Math.min(8, r.capabilities.getMaxAnisotropy());
+    // анизотропия 16: мрамор и фриз под острым углом остаются чёткими, без ряби
+    const aniso = Math.min(16, r.capabilities.getMaxAnisotropy());
     const wake = () => {
       this.force = true;
       this.loop();
     };
-    this.living = new TurnTable({ R: this.R, half: dh + Math.max(0.75, HT * this.S * 0.22), bh: HT * this.S, n: this.n, base, aniso, onLoad: wake });
+    this.living = new TurnTable({ R: this.R, half: dh + Math.max(0.75, HT * this.S * 0.22), bh: HT * this.S, n: this.n, base: this.root, aniso, onLoad: wake });
     this.scene.add(this.living.group);
     // медальон пола: внутреннее латунное кольцо (0.527 радиуса картинки) — сразу за цоколем стола
     const Rm = (this.living.Rt * 1.1) / 0.527;
-    this.room = new Rotunda({ Rw: Rm * 1.06, Rm, yFloor: this.living.yFloor, base, aniso, onLoad: wake });
+    // зал просторный: стол стоит посередине, между медальоном и стенами — свободный мраморный пол
+    this.room = new Rotunda({ Rw: this.living.Rt * 3.3, Rm, yFloor: this.living.yFloor, base: this.root, aniso, onLoad: wake });
     this.scene.add(this.room.group);
     this.scene.fog = this.room.fog;
     this.room.setDark(getTheme() === "dark", true);
@@ -234,7 +237,8 @@ export class GlassRing {
         this.ev.onReady();
         if (this.introT < 0) this.introT = 0;
         // вазы с цветами (3D-модель, 1.7 МБ) — после флаконов, чтобы не задерживать витрину
-        this.room.loadUrns(`${base}/room/urn.glb`, wake);
+        this.room.loadUrns(`${this.root}/room/urn.glb`, wake);
+        this.hang();
       }
       this.force = true;
       this.loop();
@@ -243,11 +247,12 @@ export class GlassRing {
       queueMicrotask(() => {
         this.ev.onReady();
         this.introT = 0;
-        this.room.loadUrns(`${base}/room/urn.glb`, wake);
+        this.room.loadUrns(`${this.root}/room/urn.glb`, wake);
+        this.hang();
         this.loop();
       });
     const tload = (url: string, srgb: boolean) => {
-      const t = loader.load(`${base}${url}`, done, undefined, done);
+      const t = loader.load(`${this.root}${url}`, done, undefined, done);
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 8;
       this.extra.push(t);
@@ -256,7 +261,7 @@ export class GlassRing {
     specs.forEach((spec) => {
       if ("photo" in spec) {
         const pb = buildPhotoBottle(spec.photo, HT, tload(spec.photo.sheet, true), tload(spec.photo.glass, false));
-        this.hdSrc.set(this.bottles.length, { url: `${base}/sheets-hd/${spec.photo.slug}.webp`, pb });
+        this.hdSrc.set(this.bottles.length, { url: `${this.root}/sheets-hd/${spec.photo.slug}.webp`, pb });
         const g = new THREE.Group();
         g.scale.setScalar(this.S);
         [...pb.scene.children].forEach((c) => g.add(c));
@@ -268,14 +273,14 @@ export class GlassRing {
       }
       let tex: THREE.Texture | undefined;
       if (spec.label) {
-        tex = loader.load(`${base}${spec.label}`, done, undefined, done);
+        tex = loader.load(`${this.root}${spec.label}`, done, undefined, done);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 8;
         this.extra.push(tex);
       }
       let capTex: THREE.Texture | undefined;
       if (spec.photoCap) {
-        capTex = loader.load(`${base}${spec.photoCap.src}`, done, undefined, done);
+        capTex = loader.load(`${this.root}${spec.photoCap.src}`, done, undefined, done);
         capTex.colorSpace = THREE.SRGBColorSpace;
         capTex.anisotropy = 8;
         this.extra.push(capTex);
@@ -314,6 +319,14 @@ export class GlassRing {
     this.resize();
   }
 
+  /** люстра над столом (3D-модель Higgsfield, 1.8 МБ) — грузится после флаконов */
+  private hang() {
+    this.room.loadChandelier(`${this.root}/room/chandelier.glb`, HT * this.S * 3.25, this.living.Rt * 0.8, () => {
+      this.force = true;
+      this.loop();
+    });
+  }
+
   /** тень и блик под флаконом: на столе-карусели тень даёт подставка — свои тени флаконов скрыты */
   private underOf(g: THREE.Group) {
     return g.children.slice(1).map((o) => {
@@ -333,8 +346,9 @@ export class GlassRing {
     const dpr = window.devicePixelRatio || 1;
     const want = w < 760 ? 2 : Math.min(dpr, this.touch ? 2 : 1.75);
     // бюджет пикселей: на большом экране со слабой видеокартой не рисуем 4–11 Мп за кадр
-    const budget = (this.lite ? 2.2 : 4.5) * 1e6;
-    this.renderer.setPixelRatio(Math.max(0.75, Math.min(want, Math.sqrt(budget / (w * h)))));
+    const budget = (this.lite ? 3 : 5) * 1e6;
+    // не ниже плотности экрана (1×): иначе картинку растягивает браузер — мыло и мерцание на тонких линиях
+    this.renderer.setPixelRatio(Math.max(1, Math.min(want, Math.sqrt(budget / (w * h)))));
     this.renderer.setSize(w, h, false);
     this.living.setSize(this.renderer.domElement.width, this.renderer.domElement.height, this.lite ? 0.33 : 0.5);
     const aspect = w / h;

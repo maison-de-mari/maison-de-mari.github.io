@@ -123,6 +123,37 @@ export class Rotunda {
 
   /** вазы с цветами (3D-модель) — грузятся отдельно, когда витрина уже на экране */
   loadUrns(url: string, onLoad: () => void) {
+    this.loadGlb(url, (m) => {
+      this.urn = m;
+      this.placeUrns();
+      onLoad();
+    });
+  }
+
+  /**
+   * Люстра над столом (3D-модель Higgsfield): центр — над столом, низ на высоте y, ширина w;
+   * от неё вверх, к потолку, — тонкая золотая цепь. Люстра не вращается со столом.
+   */
+  loadChandelier(url: string, y: number, w: number, onLoad: () => void) {
+    this.loadGlb(url, (m) => {
+      const box = new THREE.Box3().setFromObject(m);
+      const s = w / Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+      m.scale.setScalar(s);
+      m.position.y = y;
+      this.group.add(m);
+      const top = y + (box.max.y - box.min.y) * s;
+      const chainM = new THREE.MeshStandardMaterial({ color: "#d2ad6a", metalness: 1, roughness: 0.25 });
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.006, w * 0.006, 1, 8).translate(0, 0.5, 0), chainM);
+      chain.position.y = top - w * 0.02;
+      chain.scale.y = this.yFloor + this.Rw * 6 - chain.position.y;
+      this.keep.push(chain.geometry, chainM);
+      this.group.add(chain);
+      onLoad();
+    });
+  }
+
+  /** модель GLB: низ — на y = 0, высота 1; материалы — в общий тон темы */
+  private loadGlb(url: string, done: (m: THREE.Object3D) => void) {
     new GLTFLoader().load(url, (g) => {
       if (this.dead) return;
       const m = g.scene;
@@ -131,20 +162,17 @@ export class Rotunda {
         if (!mesh.isMesh) return;
         const mat = mesh.material as THREE.MeshStandardMaterial;
         mat.envMapIntensity = 1.3;
+        mat.color.copy(this.tint);
         this.urnMats.push(mat);
         this.keep.push(mesh.geometry, mat);
         if (mat.map) this.keep.push(mat.map);
         if (mat.metalnessMap) this.keep.push(mat.metalnessMap);
       });
-      // низ модели — на полу, высота 1
       const box = new THREE.Box3().setFromObject(m);
       const s = 1 / (box.max.y - box.min.y);
       m.scale.setScalar(s);
       m.position.y = -box.min.y * s;
-      this.urn = new THREE.Group().add(m);
-      this.urnMats.forEach((x) => x.color.copy(this.tint));
-      this.placeUrns();
-      onLoad();
+      done(new THREE.Group().add(m));
     });
   }
 
