@@ -18,6 +18,15 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 const TAU = Math.PI * 2;
 /** соотношение сторон ниши (ширина / высота) */
 const BAY = 1536 / 2304;
+/**
+ * Медальон пола (floor.webp, 2048 px): кольца на картинке нарисованы не по её центру — центр колец
+ * (по точной подгонке окружностей) в (1010.6, 969.9) px. Текстура сдвигается так, чтобы центр колец лёг точно
+ * на ось стола, и чуть увеличивается (MEDAL_REP), чтобы сдвиг не вывел выборку за край картинки.
+ */
+const MEDAL_REP = 0.94;
+const MEDAL_C = [1010.6 / 2048, 1 - 969.9 / 2048];
+/** внутреннее латунное кольцо медальона (радиус 531 px) — в долях радиуса диска медальона */
+export const MEDAL_RING = 531 / 2048 / (0.5 * MEDAL_REP);
 
 export class Rotunda {
   readonly group = new THREE.Group();
@@ -82,19 +91,22 @@ export class Rotunda {
     const tile = Rm * 0.9;
     marble.repeat.set((Rf * 2) / tile, (Rf * 2) / tile);
     mesh(new THREE.CircleGeometry(Rf, 96).rotateX(-Math.PI / 2).translate(0, yFloor - 0.006, 0), mat({ map: marble }));
-    // медальон вокруг стола: края плавно растворяются в мраморе пола
+    // медальон вокруг стола: центр колец — точно под осью стола; края плавно растворяются в мраморе пола
+    const medal = tex("/room/floor.webp");
+    medal.repeat.set(MEDAL_REP, MEDAL_REP);
+    medal.offset.set(MEDAL_C[0] - 0.5 * MEDAL_REP, MEDAL_C[1] - 0.5 * MEDAL_REP);
     const fade = document.createElement("canvas");
     fade.width = fade.height = 256;
     const fx = fade.getContext("2d")!;
     const g = fx.createRadialGradient(128, 128, 0, 128, 128, 128);
     g.addColorStop(0, "#fff");
-    g.addColorStop(0.9, "#fff");
+    g.addColorStop(0.955, "#fff");
     g.addColorStop(1, "#000");
     fx.fillStyle = g;
     fx.fillRect(0, 0, 256, 256);
     mesh(
       new THREE.CircleGeometry(Rm, 160).rotateX(-Math.PI / 2).translate(0, yFloor - 0.003, 0),
-      mat({ map: tex("/room/floor.webp"), alphaMap: k(new THREE.CanvasTexture(fade)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      mat({ map: medal, alphaMap: k(new THREE.CanvasTexture(fade)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
       -3,
     );
 

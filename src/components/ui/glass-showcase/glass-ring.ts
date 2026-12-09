@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { buildBottle, HT, softboxEnv, type Bottle3DSpec } from "./bottle3d";
 import { buildPhotoBottle } from "./photo-bottle";
 import { TurnTable } from "./turntable";
-import { Rotunda } from "./rotunda";
+import { MEDAL_RING, Rotunda } from "./rotunda";
 import { getTheme, onTheme } from "@/lib/theme";
 import { isCovered, onCovered } from "@/lib/cover";
 import type { PhotoBottleData } from "@/data/photo-bottles";
@@ -204,8 +204,8 @@ export class GlassRing {
     };
     this.living = new TurnTable({ R: this.R, half: dh + Math.max(0.75, HT * this.S * 0.22), bh: HT * this.S, n: this.n, base: this.root, aniso, onLoad: wake });
     this.scene.add(this.living.group);
-    // медальон пола: внутреннее латунное кольцо (0.527 радиуса картинки) — сразу за цоколем стола
-    const Rm = (this.living.Rt * 1.1) / 0.527;
+    // медальон пола: внутреннее латунное кольцо — сразу за цоколем стола, точно вокруг его оси
+    const Rm = (this.living.Rt * 1.1) / MEDAL_RING;
     // зал просторный: стол стоит посередине, между медальоном и стенами — свободный мраморный пол
     this.room = new Rotunda({ Rw: this.living.Rt * 3.3, Rm, yFloor: this.living.yFloor, base: this.root, aniso, onLoad: wake });
     this.scene.add(this.room.group);
