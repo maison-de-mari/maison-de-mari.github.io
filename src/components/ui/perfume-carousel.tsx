@@ -194,22 +194,12 @@ export function PerfumeCarousel({
       onKeyDown={onKey}
       className="relative isolate h-[max(640px,100svh)] w-full overflow-hidden text-ink select-none"
     >
-      {/* комната витрины: две гипсовые стены с цветами, мраморный пол. Широкий экран — широкая комната (2560 px),
-          вертикальный (телефон) — вертикальная, чтобы обе стены с цветами остались в кадре */}
-      <picture className="pointer-events-none absolute inset-0 -z-10">
-        <source media="(max-aspect-ratio: 1/1)" srcSet={`${BASE}/room/zal-m.webp`} />
-        <img aria-hidden src={`${BASE}/room/alcove.webp`} alt="" decoding="async" className="size-full object-cover object-[50%_70%] dark:brightness-[.32] dark:saturate-[.6]" />
-      </picture>
-      {/* пока витрина грузится — тихий силуэт кольца: два волосяных овала мягко «дышат», с появлением воды растворяются */}
+      {/* витрина — 3D-сцена целиком: стол-карусель с флаконами в гипсовой ротонде (GlassRing). Низ сцены мягко
+          растворяется в фоне страницы — без резкой границы со следующим разделом */}
       <div
-        aria-hidden
-        className={`pointer-events-none absolute left-1/2 top-[57%] aspect-[2.3/1] w-[min(90vw,1060px)] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-1000 ${ready ? "opacity-0" : "opacity-100"}`}
-      >
-        <div className={`absolute inset-0 rounded-[50%] border border-gold/35 ${ready ? "" : "motion-safe:animate-[ring-breathe_2.6s_ease-in-out_infinite]"}`} />
-        <div className={`absolute inset-[12%] rounded-[50%] border border-ink/10 ${ready ? "" : "motion-safe:animate-[ring-breathe_2.6s_ease-in-out_0.4s_infinite]"}`} />
-        <div className="absolute inset-[3%] rounded-[50%] bg-[radial-gradient(closest-side,transparent_80%,color-mix(in_srgb,var(--color-card)_70%,transparent)_92%,transparent)]" />
-      </div>
-      <div ref={host} className={`absolute inset-0 transition-opacity duration-1000 ${ready ? "opacity-100" : "opacity-0"}`} />
+        ref={host}
+        className={`absolute inset-0 transition-opacity duration-1000 [mask-image:linear-gradient(to_bottom,#000_82%,transparent)] ${ready ? "opacity-100" : "opacity-0"}`}
+      />
 
       {/* шапка — общая, закреплённая: SiteNav */}
 

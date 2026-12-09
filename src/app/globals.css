@@ -49,16 +49,6 @@ html[data-theme="dark"] {
     box-shadow 0.7s ease !important;
 }
 
-/* силуэт кольца, пока грузится витрина (perfume-carousel.tsx) */
-@keyframes ring-breathe {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
 
 /* фон — только у html: у body прозрачный, иначе он закрывает фон-сетку (она под страницей, z-index −10) */
 html {

@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { buildBottle, HT, softboxEnv, type Bottle3DSpec } from "./bottle3d";
 import { buildPhotoBottle } from "./photo-bottle";
-import { DrawerPedestal } from "./drawer-pedestal";
+import { TurnTable } from "./turntable";
+import { Rotunda } from "./rotunda";
 import { getTheme, onTheme } from "@/lib/theme";
 import { isCovered, onCovered } from "@/lib/cover";
 import type { PhotoBottleData } from "@/data/photo-bottles";
@@ -25,7 +26,8 @@ const depthOf = (s: RingSpec) =>
 
 /**
  * Круглая витрина на фотореалистичных стеклянных флаконах (Three.js).
- * Флаконы стоят по кругу в «живом» кольце воды (см. living-ring.ts) лицом наружу; кольцо крутят пальцем/мышью с инерцией.
+ * Флаконы стоят по кругу на подставках стола-карусели (turntable.ts) в гипсовой ротонде (rotunda.ts) лицом наружу;
+ * в покое стол сам медленно вращается, его крутят пальцем/мышью с инерцией.
  * Когда кольцо разгоняется, флаконы чуть кренятся и жидкость в них раскачивается, потом успокаивается.
  * Выбор флакона — кольцо доворачивает его к зрителю, камера подъезжает.
  * Пока кольцо трогают — до 60 кадров в секунду; в покое вода живёт в ~30 кадрах (на телефоне ~24);
@@ -44,6 +46,8 @@ export type GlassRingEvents = {
 
 const BG = new THREE.Color("#f5f1ea");
 const FOV = 30;
+/** скорость вращения стола в покое, рад/с (≈ 80 с на оборот) */
+const AUTO = 0.08;
 
 export class GlassRing {
   private renderer: THREE.WebGLRenderer;
@@ -63,7 +67,14 @@ export class GlassRing {
   /** масштаб флаконов на кольце: при многих флаконах — меньше, чтобы им было просторно */
   private S: number;
   private extra: { dispose(): void }[] = [];
-  private living: DrawerPedestal;
+  private living: TurnTable;
+  private room: Rotunda;
+  /** радиус подставки под каждым флаконом */
+  private standR: number[];
+  /** стол-карусель: текущая скорость самовращения и сколько секунд витрину не трогают */
+  private autoW = 0;
+  private idleT = 0;
+  private autoOnly = false;
   /** вода живёт и в покое (нет «уменьшить движение») */
   private alive: boolean;
   private touch: boolean;
@@ -183,9 +194,23 @@ export class GlassRing {
     this.R = Math.max(maxW * 1.05, gap / (2 * Math.sin(this.step / 2)));
     // канал воды: флаконы стоят посередине, по бокам — место для лепестков
     const dh = Math.max(...specs.map(depthOf)) * this.S;
-    // подиум — круглая гипсовая тумба с ящиками; флаконы стоят на столешнице
-    this.living = new DrawerPedestal({ R: this.R, half: dh + Math.max(0.75, HT * this.S * 0.22), touch, bh: HT * this.S });
+    // стол-карусель: мраморная столешница, у каждого флакона своя подставка; вокруг — гипсовая ротонда
+    const aniso = Math.min(8, r.capabilities.getMaxAnisotropy());
+    const wake = () => {
+      this.force = true;
+      this.loop();
+    };
+    this.living = new TurnTable({ R: this.R, half: dh + Math.max(0.75, HT * this.S * 0.22), bh: HT * this.S, n: this.n, base, aniso, onLoad: wake });
     this.scene.add(this.living.group);
+    // медальон пола: внутреннее латунное кольцо (0.527 радиуса картинки) — сразу за цоколем стола
+    const Rm = (this.living.Rt * 1.1) / 0.527;
+    this.room = new Rotunda({ Rw: Rm * 1.06, Rm, yFloor: this.living.yFloor, base, aniso, onLoad: wake });
+    this.scene.add(this.room.group);
+    this.scene.fog = this.room.fog;
+    this.room.setDark(getTheme() === "dark", true);
+    // подставка — чуть шире флакона, но не шире половины промежутка до соседа
+    const chord = 2 * this.R * Math.sin(this.step / 2);
+    this.standR = specs.map((s) => Math.min(chord * 0.44, Math.max(0.45, widthOf(s) * this.S * 0.5 * 1.16)));
     // тема: подиум и вода перекрашиваются плавно
     this.living.setDark(getTheme() === "dark", true);
     // под окном аромата витрины не видно — не рисуем; окно закрыли — сразу кадр
@@ -197,6 +222,7 @@ export class GlassRing {
     });
     this.offTheme = onTheme(() => {
       this.living.setDark(getTheme() === "dark");
+      this.room.setDark(getTheme() === "dark");
       this.force = true;
       this.loop();
     });
@@ -207,6 +233,8 @@ export class GlassRing {
       if (--pending === 0) {
         this.ev.onReady();
         if (this.introT < 0) this.introT = 0;
+        // вазы с цветами (3D-модель, 1.7 МБ) — после флаконов, чтобы не задерживать витрину
+        this.room.loadUrns(`${base}/room/urn.glb`, wake);
       }
       this.force = true;
       this.loop();
@@ -215,6 +243,7 @@ export class GlassRing {
       queueMicrotask(() => {
         this.ev.onReady();
         this.introT = 0;
+        this.room.loadUrns(`${base}/room/urn.glb`, wake);
         this.loop();
       });
     const tload = (url: string, srgb: boolean) => {
@@ -285,9 +314,10 @@ export class GlassRing {
     this.resize();
   }
 
-  /** тень и блик под флаконом — остаются на воде, пока сам флакон спускается */
+  /** тень и блик под флаконом: на столе-карусели тень даёт подставка — свои тени флаконов скрыты */
   private underOf(g: THREE.Group) {
     return g.children.slice(1).map((o) => {
+      o.visible = false;
       const m = (o as THREE.Mesh).material;
       const mat = m && !Array.isArray(m) ? (m as THREE.Material) : null;
       return { o, y: o.position.y, m: mat, op: mat ? mat.opacity : 1 };
@@ -347,6 +377,19 @@ export class GlassRing {
       this.base.pos.set(0, HT * 0.5 + dist * 0.22, dist);
       this.base.look.set(0, HT * 0.3, 0);
     }
+    // зал под кадр: карниз ниш — у верхнего края кадра над дальней стеной; дымка — сразу за столом
+    this.camera.position.copy(this.base.pos);
+    this.camera.lookAt(this.base.look);
+    this.camera.updateMatrixWorld();
+    this.ndc.set(0, 1);
+    this.ray.setFromCamera(this.ndc, this.camera);
+    const far = this.room.Rw;
+    const rd = this.ray.ray.direction;
+    const yTop = this.base.pos.y + (rd.y * (this.base.pos.z + far)) / Math.max(0.05, -rd.z);
+    this.room.fit(Math.min(far * 1.6, Math.max(far * 0.35, (yTop - this.living.yFloor) * 0.97)));
+    const bd = this.base.pos.length();
+    this.room.setFog(bd + this.living.Rt, bd + far * 7);
+
     // крупный план: флакон слева от карточки (компьютер) или над ней (телефон)
     const bh = HT * this.S; // высота флакона на кольце
     if (this.portrait) {
@@ -632,7 +675,8 @@ export class GlassRing {
       this.raf = 0;
       if (!this.visible || this.disposed || isCovered()) return;
       // в покое вода живёт реже: ~30 кадров (телефон ~24)
-      const gap = this.calm ? (this.touch || this.lite ? 42 : 32) : 15.5;
+      // стол вращается сам (больше ничего не движется) — на телефоне и слабой видеокарте хватает ~30 кадров
+      const gap = this.calm ? (this.autoOnly || !(this.touch || this.lite) ? 32 : 42) : 15.5;
       // Пропуск считаем в кадрах экрана, а не в миллисекундах: метка времени кадра «дрожит» на 1–2 мс,
       // и при сравнении 16.7 мс с порогом 15.5 кадр изредка пропускался зря — кольцо на вращении дёргалось.
       // vs — средний интервал экрана (60 Гц ≈ 16.7, 120 Гц ≈ 8.3); выбросы (пропущенные кадры) в него не идут,
@@ -665,7 +709,7 @@ export class GlassRing {
       this.last = t;
       this.lastDraw = t;
       const busy = this.frame(dt);
-      this.calm = !busy;
+      this.calm = !busy || (this.autoOnly && (this.touch || this.lite));
       // в покое кадры идут, пока вода не затихла; затихла — последний кадр остаётся на экране, видеокарта отдыхает
       if (busy || (this.alive && this.pace > 0.02)) this.raf = requestAnimationFrame(tick);
       else this.last = this.tickAt = 0;
@@ -724,6 +768,16 @@ export class GlassRing {
         }
       }
     }
+    // стол-карусель: в покое витрина сама медленно вращается; трогают, наводят на флакон, открыт флакон
+    // или камера внутри — плавно останавливается, после 2.5 с покоя снова трогается
+    const idle =
+      this.alive && this.sel === null && pu < 0.002 && !this.down && this.target === null && this.vel === 0 && this.hover === null && this.introT > 4;
+    this.idleT = idle ? this.idleT + dt : 0;
+    const go = this.idleT > 2.5;
+    this.autoW += ((go ? AUTO : 0) - this.autoW) * damp(go ? 0.9 : 4);
+    if (this.autoW < 1e-4) this.autoW = 0;
+    else this.ring += this.autoW * dt;
+    this.living.spinTo(this.ring);
     const angVel = dt > 0 ? (this.ring - prevRing) / dt : 0;
 
     if (this.introT >= 0) this.introT += dt;
@@ -837,6 +891,7 @@ export class GlassRing {
       // на зрителя — как на полках: видна настоящая лицевая сторона, а не додуманные бока
       const th = lv.theta(a);
       lv.at(th, 0, up, x.g.position);
+      lv.setStand(i, x.g.position.x, x.g.position.z, this.standR[i]);
       // при спуске внутрь флакон не крутится следом за пролетающей камерой (это давало резкий оборот переднего ряда),
       // а плавно, в такт прокрутке, поворачивается от прежнего взгляда снаружи к центру кольца
       const gp = x.g.position;
@@ -902,14 +957,16 @@ export class GlassRing {
         lv.ripple(this.q.x, this.q.z, 0.3 + Math.random() * 0.3);
       }
     }
-    if (lv.fading) moving = true;
+    if (lv.fading || this.room.fading) moving = true;
     lv.update(dt, angVel, this.pace);
+    this.room.update(dt);
     // в отражении только флаконы: стоят — отражение то же, не перерисовываем (ещё кадр после движения)
     if (moving || this.reflDirty) lv.renderReflection(this.renderer, this.camera);
     this.reflDirty = moving;
 
     this.renderer.render(this.scene, this.camera);
-    return moving;
+    this.autoOnly = this.autoW > 0 && !moving;
+    return moving || this.autoW > 0;
   }
 
   dispose() {
@@ -925,6 +982,7 @@ export class GlassRing {
     cv.removeEventListener("pointerleave", this.onLeave);
     this.bottles.forEach((x) => x.b.dispose());
     this.living.dispose();
+    this.room.dispose();
     this.hd.forEach((r) => r.tex?.dispose());
     this.offTheme();
     this.offCover();
