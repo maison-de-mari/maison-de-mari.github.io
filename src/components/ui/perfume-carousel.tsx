@@ -194,10 +194,11 @@ export function PerfumeCarousel({
       onKeyDown={onKey}
       className="relative isolate h-[max(640px,100svh)] w-full overflow-hidden text-ink select-none"
     >
-      {/* комната витрины: две гипсовые стены с цветами, мраморный пол (картинка; телефону — лёгкая копия) */}
+      {/* комната витрины: две гипсовые стены с цветами, мраморный пол. Широкий экран — широкая комната (2560 px),
+          вертикальный (телефон) — вертикальная, чтобы обе стены с цветами остались в кадре */}
       <picture className="pointer-events-none absolute inset-0 -z-10">
-        <source media="(max-width: 700px)" srcSet={`${BASE}/room/zal-m.webp`} />
-        <img aria-hidden src={`${BASE}/room/zal.webp`} alt="" decoding="async" className="size-full object-cover object-[50%_88%] dark:brightness-[.32] dark:saturate-[.6]" />
+        <source media="(max-aspect-ratio: 1/1)" srcSet={`${BASE}/room/zal-m.webp`} />
+        <img aria-hidden src={`${BASE}/room/alcove.webp`} alt="" decoding="async" className="size-full object-cover object-[50%_70%] dark:brightness-[.32] dark:saturate-[.6]" />
       </picture>
       {/* пока витрина грузится — тихий силуэт кольца: два волосяных овала мягко «дышат», с появлением воды растворяются */}
       <div
