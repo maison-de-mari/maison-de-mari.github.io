@@ -95,6 +95,10 @@ export class GlassRing {
   private unfoldT = 0;
   /** флакон выбран изнутри витрины: только карточка — кольцо и камера стоят, соседи не расходятся */
   private peek = false;
+  /** куда флаконы смотрят при спуске внутрь: камера снаружи (до спуска) и в центре кольца (после), доля спуска */
+  private camOut = new THREE.Vector3();
+  private camIn = new THREE.Vector3();
+  private descent = 0;
   private unfold = 0;
   /** кольцо остановлено на время «внутрь витрины»; psi — куда смотрит камера из центра */
   private frozen = false;
@@ -736,6 +740,8 @@ export class GlassRing {
       this.camera.position.lerp(this.cp, 1 - e);
       moving = true;
     }
+    this.camOut.copy(this.camera.position);
+    this.descent = 0;
     if (pu > 0) {
       // камера перелетает над передним рядом и опускается в центр кольца, к самой воде, глядя на дальний флакон;
       // дальше — стоит в центре и поворачивается вслед за прокруткой
@@ -745,6 +751,8 @@ export class GlassRing {
       const dz = Math.cos(this.psi);
       this.cp.set(-dx * this.R * 0.32, bh * 0.55 + Math.sin(Math.PI * w) * bh * 1.1, -dz * this.R * 0.32);
       this.q.set(dx * this.R, bh * 0.45, dz * this.R);
+      this.camIn.copy(this.cp);
+      this.descent = w;
       this.camera.position.lerp(this.cp, w);
       this.look.lerp(this.q, w);
     }
@@ -828,8 +836,15 @@ export class GlassRing {
       // на зрителя — как на полках: видна настоящая лицевая сторона, а не додуманные бока
       const th = lv.theta(a);
       lv.at(th, 0, up, x.g.position);
-      const cp = this.camera.position;
-      x.g.rotation.y = Math.atan2(cp.x - x.g.position.x, cp.z - x.g.position.z) + x.spin + twirl;
+      // при спуске внутрь флакон не крутится следом за пролетающей камерой (это давало резкий оборот переднего ряда),
+      // а плавно, в такт прокрутке, поворачивается от прежнего взгляда снаружи к центру кольца
+      const gp = x.g.position;
+      let yaw = Math.atan2(this.camOut.x - gp.x, this.camOut.z - gp.z);
+      if (this.descent > 0) {
+        const yIn = Math.atan2(this.camIn.x - gp.x, this.camIn.z - gp.z);
+        yaw += Math.atan2(Math.sin(yIn - yaw), Math.cos(yIn - yaw)) * this.descent;
+      }
+      x.g.rotation.y = yaw + x.spin + twirl;
       const s = x.b.state;
       // крен от вращения кольца (флакон «отстаёт»), плюс наклон к курсору при наведении
       const h = this.hover && this.hover.i === i && this.sel === null ? this.hover : null;
