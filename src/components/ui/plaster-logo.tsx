@@ -498,8 +498,7 @@ export function PlasterLogo({ className = "" }: { className?: string }) {
     <div className={`overflow-x-clip px-4 pb-12 pt-6 sm:pb-16 ${className}`}>
       <p className="sr-only">Maison De Mari</p>
       <div ref={ref} aria-hidden className="relative mx-auto aspect-[2/1] w-full max-w-[980px]">
-        {/* под монограммой — ровная стена: цветочный рельеф фона (на телефоне он виден всегда) мягко уходит в стороны */}
-        <div className="pointer-events-none absolute -inset-x-[12%] -inset-y-[18%] bg-[radial-gradient(closest-side,var(--color-paper)_62%,transparent)]" />
+        {/* своего фона нет: монограмма и надпись стоят прямо на гипсовой картине фона */}
         {fallback && (
           <p className="absolute inset-0 grid place-items-center font-[family-name:var(--font-gilda)] text-[clamp(4rem,18vw,11rem)] leading-none text-ink/10">MDM</p>
         )}
