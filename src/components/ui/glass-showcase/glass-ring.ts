@@ -238,7 +238,6 @@ export class GlassRing {
         if (this.introT < 0) this.introT = 0;
         // вазы с цветами (3D-модель, 1.7 МБ) — после флаконов, чтобы не задерживать витрину
         this.room.loadUrns(`${this.root}/room/urn.glb`, wake);
-        this.hang();
       }
       this.force = true;
       this.loop();
@@ -248,7 +247,6 @@ export class GlassRing {
         this.ev.onReady();
         this.introT = 0;
         this.room.loadUrns(`${this.root}/room/urn.glb`, wake);
-        this.hang();
         this.loop();
       });
     const tload = (url: string, srgb: boolean) => {
@@ -317,14 +315,6 @@ export class GlassRing {
     cv.addEventListener("pointerleave", this.onLeave);
     if (this.lite) this.applyLite();
     this.resize();
-  }
-
-  /** люстра над столом (3D-модель Higgsfield, 1.8 МБ) — грузится после флаконов */
-  private hang() {
-    this.room.loadChandelier(`${this.root}/room/chandelier.glb`, HT * this.S * 3.25, this.living.Rt * 0.8, () => {
-      this.force = true;
-      this.loop();
-    });
   }
 
   /** тень и блик под флаконом: на столе-карусели тень даёт подставка — свои тени флаконов скрыты */

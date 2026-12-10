@@ -53,12 +53,6 @@ export class Rotunda {
   private hb = 1;
   private yFloor: number;
   private dead = false;
-  /** огоньки свечей люстры: ореолы (их материалы и фаза мерцания) и тёплый свет на стол */
-  private flames: { m: THREE.SpriteMaterial; base: number; ph: number }[] = [];
-  private candle: THREE.PointLight | null = null;
-  private glow = 0.85;
-  private glowTo = 0.85;
-  private time = 0;
 
   constructor(opts: { Rw: number; Rm: number; yFloor: number; base: string; aniso: number; onLoad: () => void }) {
     const { Rw, Rm, yFloor } = opts;
@@ -148,96 +142,6 @@ export class Rotunda {
     });
   }
 
-  /**
-   * Люстра над столом (3D-модель Higgsfield): центр — над столом, низ на высоте y, ширина w;
-   * от неё вверх, к потолку, — тонкая золотая цепь. Люстра не вращается со столом.
-   */
-  loadChandelier(url: string, y: number, w: number, onLoad: () => void) {
-    this.loadGlb(url, (m) => {
-      const box = new THREE.Box3().setFromObject(m);
-      const s = w / Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
-      m.scale.setScalar(s);
-      m.position.y = y;
-      this.group.add(m);
-      const top = y + (box.max.y - box.min.y) * s;
-      const chainM = new THREE.MeshStandardMaterial({ color: "#d2ad6a", metalness: 1, roughness: 0.25 });
-      const chain = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.006, w * 0.006, 1, 8).translate(0, 0.5, 0), chainM);
-      chain.position.y = top - w * 0.02;
-      chain.scale.y = this.yFloor + this.Rw * 6 - chain.position.y;
-      this.keep.push(chain.geometry, chainM);
-      this.group.add(chain);
-      this.light(m, y, (box.max.y - box.min.y) * s, w);
-      onLoad();
-    });
-  }
-
-  /**
-   * Свечи люстры горят: на каждом огоньке — маленькое яркое ядро и широкий мягкий ореол (аддитивно, без дымки),
-   * чуть мерцают каждый в своём ритме; снизу — слабый тёплый свет, ложится тёплым пятном на стол и вазы.
-   * Координаты огоньков — в единицах модели: верхушки свечей (по цвету пламени на текстуре и высоте вершин).
-   */
-  private light(m: THREE.Object3D, y: number, h: number, w: number) {
-    let mesh: THREE.Mesh | null = null;
-    m.traverse((o) => {
-      if (!mesh && (o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh;
-    });
-    if (!mesh) return;
-    const cv = document.createElement("canvas");
-    cv.width = cv.height = 128;
-    const g = cv.getContext("2d")!;
-    const rg = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    rg.addColorStop(0, "rgba(255,246,226,1)");
-    rg.addColorStop(0.12, "rgba(255,222,168,0.85)");
-    rg.addColorStop(0.35, "rgba(255,184,110,0.28)");
-    rg.addColorStop(0.65, "rgba(255,160,80,0.07)");
-    rg.addColorStop(1, "rgba(255,150,70,0)");
-    g.fillStyle = rg;
-    g.fillRect(0, 0, 128, 128);
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    this.keep.push(tex);
-    const at: [number, number, number][] = [
-      [-0.195, 0.141, -0.113], [0, 0.16, 0.242], [0, 0.16, -0.244],
-      [0.18, 0.172, 0.146], [0.18, 0.172, -0.146], [-0.196, 0.142, 0.112],
-      [-0.205, -0.144, 0.232], [0, -0.106, 0.317], [0.195, -0.14, -0.178],
-      [0.195, -0.14, 0.178], [-0.206, -0.144, -0.233], [0, -0.106, -0.318],
-    ];
-    const add = (p: [number, number, number], size: number, base: number) => {
-      const mat = new THREE.SpriteMaterial({
-        map: tex, color: "#ffffff", transparent: true, depthWrite: false,
-        blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
-      });
-      this.keep.push(mat);
-      const sp = new THREE.Sprite(mat);
-      sp.position.set(p[0], p[1], p[2]);
-      sp.scale.setScalar(size);
-      sp.renderOrder = 5;
-      mesh!.add(sp);
-      this.flames.push({ m: mat, base, ph: Math.random() * 100 });
-    };
-    at.forEach((p) => {
-      add(p, 0.06, 1);
-      add(p, 0.24, 0.42);
-    });
-    const lamp = new THREE.PointLight("#ffbf7a", 0, w * 3.2, 0);
-    lamp.position.set(0, y + h * 0.3, 0);
-    this.candle = lamp;
-    this.group.add(lamp);
-    this.flicker();
-  }
-
-  /** мерцание свечей: сумма медленных синусов — без резких скачков */
-  private flicker() {
-    const t = this.time;
-    let sum = 0;
-    this.flames.forEach((f) => {
-      const k = 1 + 0.07 * Math.sin(t * 7.3 + f.ph) + 0.05 * Math.sin(t * 12.9 + f.ph * 1.7) + 0.03 * Math.sin(t * 23.1 + f.ph * 0.6);
-      f.m.opacity = f.base * this.glow * k;
-      sum += k;
-    });
-    if (this.candle) this.candle.intensity = 0.55 * this.glow * (sum / Math.max(1, this.flames.length));
-  }
-
   /** модель GLB: низ — на y = 0, высота 1; материалы — в общий тон темы */
   private loadGlb(url: string, done: (m: THREE.Object3D) => void) {
     new GLTFLoader().load(url, (g) => {
@@ -287,14 +191,12 @@ export class Rotunda {
     const to = this.mats.map((m) => (m === this.plain ? new THREE.Color(dark ? "#3a3633" : "#dcd2bf") : new THREE.Color(dark ? "#5c5751" : "#ffffff")));
     this.fogTo.set(dark ? "#1c1a18" : "#efe7da");
     this.tintTo.set(dark ? "#5c5751" : "#ffffff");
-    this.glowTo = dark ? 1 : 0.85;
     if (instant) {
       this.mats.forEach((m, i) => m.color.copy(to[i]));
       this.fog.color.copy(this.fogTo);
       this.tint.copy(this.tintTo);
       this.urnMats.forEach((x) => x.color.copy(this.tint));
       this.pal.t = 1;
-      this.glow = this.glowTo;
       return;
     }
     this.fogFrom.copy(this.fog.color);
@@ -307,9 +209,6 @@ export class Rotunda {
   }
 
   update(dt: number) {
-    this.time += dt;
-    this.glow += (this.glowTo - this.glow) * Math.min(1, dt * 3);
-    if (this.flames.length) this.flicker();
     if (this.pal.t >= 1) return;
     this.pal.t = Math.min(1, this.pal.t + dt / 0.7);
     const e = this.pal.t * this.pal.t * (3 - 2 * this.pal.t);
