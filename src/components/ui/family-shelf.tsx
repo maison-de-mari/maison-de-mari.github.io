@@ -10,7 +10,7 @@ import { sum } from "@/lib/cart";
 
 /**
  * Конец главной — «Семейства ароматов»: арки-ниши (как в гипсовой ротонде витрины) с натюрмортами из сырья нот,
- * в тонкой золотой окантовке; лента листается стрелками, колесом и пальцем, под ней — золотая полоса прогресса.
+ * в тонкой золотой окантовке; лента бежит сама по кругу (замирает под мышью, пальцем, при фокусе и на паузе),\n * её листают пальцем, колесом, мышью (тянуть) и стрелками; под ней — золотая полоса прогресса.
  * Нажали на арку — ниже ароматы бутика этого семейства (фото, бренд, цена), каждый ведёт на свою страницу.
  */
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -25,39 +25,193 @@ const plural = (n: number) => {
 };
 const priceFrom = (a: AromaWithImages) => (a.ask ? "цена по запросу" : a.usd ? `от ${minUsd(a)} $` : `от ${sum(minSum(a))}`);
 
+/** скорость бегущей ленты, px/с */
+const SPEED = 28;
+/** копий ленты подряд: средняя — «настоящая», крайние — для бесконечного круга */
+const COPIES = 3;
+const N = FAMILIES.length;
+
 export function FamilyShelf() {
   const [sel, setSel] = useState(FAMILIES[0].id);
   const track = useRef<HTMLUListElement>(null);
-  const [bar, setBar] = useState({ w: 0.3, x: 0, start: true, end: false });
+  const barRef = useRef<HTMLSpanElement>(null);
   const reduce = useReducedMotion();
+  const [playing, setPlaying] = useState(true);
   const fam = FAMILIES.find((f) => f.id === sel)!;
+  // общие с движком ленты флаги и команда «листнуть стрелкой»
+  const ctl = useRef({ playing: true, reduce: false, page: (dir: 1 | -1) => void dir });
+  useEffect(() => {
+    ctl.current.playing = playing;
+    ctl.current.reduce = !!reduce;
+  }, [playing, reduce]);
 
-  // полоса прогресса: ширина — видимая доля ленты, положение — прокрутка
+  // Движок: лента — обычная горизонтальная прокрутка (палец, колесо, трекпад работают как всегда);
+  // сама она едет, сдвигая прокрутку каждый кадр, и бесконечно повторяется (три копии, позиция держится в средней).
   useEffect(() => {
     const el = track.current;
     if (!el) return;
-    const on = () => {
-      const max = el.scrollWidth - el.clientWidth;
-      const w = el.clientWidth / el.scrollWidth;
-      setBar({ w, x: max > 0 ? (el.scrollLeft / max) * (1 - w) : 0, start: el.scrollLeft <= 2, end: el.scrollLeft >= max - 2 });
+    const st = {
+      pos: 0,
+      setW: 0,
+      last: -1,
+      pauseUntil: 0,
+      hover: false,
+      focus: false,
+      visible: true,
+      drag: null as null | { x: number; pos: number; moved: boolean },
+      tween: null as null | { from: number; to: number; t0: number; dur: number },
     };
-    on();
-    el.addEventListener("scroll", on, { passive: true });
-    const ro = new ResizeObserver(on);
+    const now = () => performance.now();
+    const bar = () => {
+      const b = barRef.current;
+      if (!b || !st.setW) return;
+      const w = Math.min(1, el.clientWidth / st.setW);
+      const f = (((st.pos % st.setW) + st.setW) % st.setW) / st.setW;
+      b.style.width = `${w * 100}%`;
+      b.style.left = `${f * (1 - w) * 100}%`;
+    };
+    const shift = (d: number) => {
+      st.pos += d;
+      if (st.tween) {
+        st.tween.from += d;
+        st.tween.to += d;
+      }
+      if (st.drag) st.drag.pos += d;
+    };
+    const wrap = () => {
+      if (st.pos < st.setW * 0.5) shift(st.setW);
+      else if (st.pos >= st.setW * 1.5) shift(-st.setW);
+    };
+    const apply = () => {
+      wrap();
+      el.scrollLeft = st.pos;
+      st.last = el.scrollLeft;
+      bar();
+    };
+    const measure = () => {
+      const li = el.querySelectorAll<HTMLLIElement>(":scope > li");
+      if (li.length < N * 2) return;
+      const w = li[N].offsetLeft - li[0].offsetLeft;
+      if (!w) return;
+      const k = st.setW ? (st.pos - st.setW) / st.setW : 0; // сохранить место при смене размера
+      st.setW = w;
+      st.pos = w + k * w;
+      apply();
+    };
+
+    // прокрутили сами (палец, колесо, трекпад) — лента ненадолго замирает
+    const onScroll = () => {
+      if (Math.abs(el.scrollLeft - st.last) > 1.5) {
+        st.pos = el.scrollLeft;
+        st.tween = null;
+        st.pauseUntil = now() + 2500;
+        const before = st.pos;
+        wrap();
+        if (st.pos !== before) apply();
+        else st.last = el.scrollLeft;
+      }
+      bar();
+    };
+
+    // мышью ленту можно тянуть; если тянули — нажатие на арку не считается выбором
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") {
+        st.pauseUntil = now() + 3000;
+        return;
+      }
+      if (e.button !== 0) return;
+      st.drag = { x: e.clientX, pos: st.pos, moved: false };
+      st.tween = null;
+    };
+    const onMove = (e: PointerEvent) => {
+      const d = st.drag;
+      if (!d) return;
+      const dx = e.clientX - d.x;
+      if (!d.moved && Math.abs(dx) < 5) return;
+      d.moved = true;
+      el.style.cursor = "grabbing";
+      st.pos = d.pos - dx;
+      apply();
+    };
+    const onUp = () => {
+      const d = st.drag;
+      st.drag = null;
+      el.style.cursor = "";
+      if (!d?.moved) return;
+      st.pauseUntil = now() + 2000;
+      const eat = (ev: Event) => (ev.stopPropagation(), ev.preventDefault());
+      el.addEventListener("click", eat, { capture: true, once: true });
+      window.setTimeout(() => el.removeEventListener("click", eat, { capture: true }), 0);
+    };
+    const onEnter = (e: PointerEvent) => e.pointerType === "mouse" && (st.hover = true);
+    const onLeave = (e: PointerEvent) => e.pointerType === "mouse" && (st.hover = false);
+    const onFocusIn = () => (st.focus = true);
+    const onFocusOut = () => (st.focus = false);
+
+    // стрелки: плавно на несколько арок
+    ctl.current.page = (dir) => {
+      const card = el.querySelector("li");
+      const step = card ? card.getBoundingClientRect().width + 20 : el.clientWidth * 0.8;
+      const to = st.pos + dir * step * Math.max(1, Math.floor(el.clientWidth / step) - 1);
+      st.tween = { from: st.pos, to, t0: now(), dur: ctl.current.reduce ? 0 : 650 };
+    };
+
+    let raf = 0;
+    let prev = now();
+    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+    const loop = (t: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(t - prev, 50);
+      prev = t;
+      if (!st.visible || !st.setW || st.drag) return;
+      if (st.tween) {
+        const k = st.tween.dur ? Math.min(1, (t - st.tween.t0) / st.tween.dur) : 1;
+        st.pos = st.tween.from + (st.tween.to - st.tween.from) * ease(k);
+        if (k >= 1) {
+          st.tween = null;
+          st.pauseUntil = t + 1800;
+        }
+        apply();
+        return;
+      }
+      const c = ctl.current;
+      if (!c.playing || c.reduce || st.hover || st.focus || t < st.pauseUntil) return;
+      st.pos += (SPEED * dt) / 1000;
+      apply();
+    };
+
+    const io = new IntersectionObserver(([en]) => (st.visible = en.isIntersecting));
+    io.observe(el);
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
+    measure();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointerenter", onEnter);
+    el.addEventListener("pointerleave", onLeave);
+    el.addEventListener("focusin", onFocusIn);
+    el.addEventListener("focusout", onFocusOut);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    raf = requestAnimationFrame(loop);
     return () => {
-      el.removeEventListener("scroll", on);
+      cancelAnimationFrame(raf);
+      io.disconnect();
       ro.disconnect();
+      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointerenter", onEnter);
+      el.removeEventListener("pointerleave", onLeave);
+      el.removeEventListener("focusin", onFocusIn);
+      el.removeEventListener("focusout", onFocusOut);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
   }, []);
 
-  const page = (dir: 1 | -1) => {
-    const el = track.current;
-    if (!el) return;
-    const card = el.querySelector("li");
-    const step = card ? card.getBoundingClientRect().width + 20 : el.clientWidth * 0.8;
-    el.scrollBy({ left: dir * step * Math.max(1, Math.floor(el.clientWidth / step) - 1), behavior: reduce ? "auto" : "smooth" });
-  };
+  const loop = Array.from({ length: COPIES }, (_, c) => FAMILIES.map((f) => ({ f, c }))).flat();
 
   return (
     <section aria-labelledby="families-title" className="relative pt-24 pb-28 text-ink sm:pt-32">
@@ -70,18 +224,20 @@ export function FamilyShelf() {
           <span aria-hidden className="mx-auto mt-6 block h-px w-16 bg-gold/70" />
         </div>
 
-        {/* лента арок */}
+        {/* бегущая лента арок (бесконечная): копии по краям скрыты от экранного диктора и клавиатуры */}
         <ul
           ref={track}
           aria-label="Семейства ароматов"
-          className="no-scrollbar -mx-5 mt-12 flex [mask-image:linear-gradient(to_right,transparent,#000_20px,#000_calc(100%-20px),transparent)] sm:[mask-image:linear-gradient(to_right,transparent,#000_32px,#000_calc(100%-32px),transparent)] snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-5 px-5 pb-2 pt-3 sm:-mx-8 sm:scroll-px-8 sm:px-8"
+          className="no-scrollbar -mx-5 mt-12 flex cursor-grab select-none gap-5 overflow-x-auto px-5 pb-2 pt-3 [mask-image:linear-gradient(to_right,transparent,#000_20px,#000_calc(100%-20px),transparent)] sm:-mx-8 sm:px-8 sm:[mask-image:linear-gradient(to_right,transparent,#000_32px,#000_calc(100%-32px),transparent)]"
         >
-          {FAMILIES.map((f) => {
+          {loop.map(({ f, c }) => {
             const on = f.id === sel;
+            const clone = c !== 1;
             return (
-              <li key={f.id} className="w-[min(68vw,15.5rem)] shrink-0 snap-start sm:w-[clamp(13rem,19vw,16.5rem)]">
+              <li key={`${c}-${f.id}`} aria-hidden={clone || undefined} className="w-[min(68vw,15.5rem)] shrink-0 sm:w-[clamp(13rem,19vw,16.5rem)]">
                 <button
                   type="button"
+                  tabIndex={clone ? -1 : undefined}
                   aria-pressed={on}
                   aria-controls="family-items"
                   onClick={() => setSel(f.id)}
@@ -100,6 +256,7 @@ export function FamilyShelf() {
                       <img
                         src={`${BASE}${f.img}`}
                         alt=""
+                        draggable={false}
                         loading="lazy"
                         decoding="async"
                         className="size-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
@@ -122,20 +279,32 @@ export function FamilyShelf() {
           })}
         </ul>
 
-        {/* прогресс и стрелки */}
+        {/* прогресс, пауза и стрелки */}
         <div className="mt-7 flex items-center gap-5">
-          <div aria-hidden className="relative h-px flex-1 bg-ink/15">
-            <span className="absolute inset-y-[-0.5px] rounded-full bg-gold transition-[left,width] duration-300" style={{ left: `${bar.x * 100}%`, width: `${bar.w * 100}%` }} />
+          <div aria-hidden className="relative h-px flex-1 overflow-hidden bg-ink/15">
+            <span ref={barRef} className="absolute inset-y-0 left-0 w-1/4 rounded-full bg-gold" />
           </div>
           <div className="flex gap-2">
+            {!reduce && (
+              <button
+                type="button"
+                onClick={() => setPlaying((p) => !p)}
+                aria-label={playing ? "Остановить ленту" : "Запустить ленту"}
+                aria-pressed={!playing}
+                className="grid size-11 place-items-center rounded-full bg-card/85 text-ink ring-1 ring-ink/15 backdrop-blur-sm transition-colors duration-300 hover:bg-ink hover:text-night"
+              >
+                <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="currentColor">
+                  {playing ? <path d="M8 5.5h2.5v13H8zM13.5 5.5H16v13h-2.5z" /> : <path d="M8 5.2v13.6L18.5 12z" />}
+                </svg>
+              </button>
+            )}
             {([-1, 1] as const).map((d) => (
               <button
                 key={d}
                 type="button"
-                onClick={() => page(d)}
-                disabled={d < 0 ? bar.start : bar.end}
+                onClick={() => ctl.current.page(d)}
                 aria-label={d < 0 ? "Предыдущие семейства" : "Следующие семейства"}
-                className="grid size-11 place-items-center rounded-full bg-card/85 text-ink ring-1 ring-ink/15 backdrop-blur-sm transition-colors duration-300 enabled:hover:bg-ink enabled:hover:text-night disabled:opacity-35"
+                className="grid size-11 place-items-center rounded-full bg-card/85 text-ink ring-1 ring-ink/15 backdrop-blur-sm transition-colors duration-300 hover:bg-ink hover:text-night"
               >
                 <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d={d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
