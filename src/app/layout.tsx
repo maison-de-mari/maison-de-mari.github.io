@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Gilda_Display, Jost, Pinyon_Script, Tinos } from "next/font/google";
 import "./globals.css";
-import { ReliefPaper } from "@/components/ui/relief-paper";
+import { SiteRelief } from "@/components/ui/relief-paper";
 import { SiteNav } from "@/components/ui/site-nav";
 import { Snow } from "@/components/ui/snow";
 import { HeadingSmear } from "@/components/ui/heading-smear";
@@ -40,8 +40,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ru" className={`${jost.variable} ${serif.variable} ${script.variable} ${gilda.variable}`} suppressHydrationWarning>
       <body>
-        {/* фон всего сайта — бумага с гипсовым рельефом (розы и жасмин, лаванда и пионы, ирисы и роза) */}
-        <ReliefPaper className="fixed inset-0 -z-10" />
+        {/* фон сайта (кроме 3D-витрины) — бумага с гипсовым рельефом (розы и жасмин, лаванда и пионы, ирисы и роза) */}
+        <SiteRelief />
         {/* с клавиатуры: первым Tab — сразу к содержимому, мимо меню */}
         <a
           href="#main"

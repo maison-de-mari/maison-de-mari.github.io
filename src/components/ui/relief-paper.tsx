@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import * as THREE from "three";
 import { cssColor, onTheme } from "@/lib/theme";
 
@@ -189,3 +190,10 @@ export function ReliefPaper({ className = "" }: { className?: string }) {
 }
 
 export default ReliefPaper;
+
+/** фон сайта: на 3D-витрине гипса нет — там свой зал с мрамором; на остальных страницах — рельеф */
+export function SiteRelief() {
+  const path = usePathname();
+  if (path?.startsWith("/vitrina")) return null;
+  return <ReliefPaper className="fixed inset-0 -z-10" />;
+}

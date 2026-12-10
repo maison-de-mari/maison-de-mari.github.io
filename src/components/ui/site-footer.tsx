@@ -74,6 +74,9 @@ export function SiteFooter() {
         <div className="mt-14 flex flex-col gap-5 border-t border-ink/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <nav aria-label="Разделы в подвале" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
             <Link href="/" className={`min-h-11 content-center ${link}`}>
+              Главная
+            </Link>
+            <Link href="/vitrina/" className={`min-h-11 content-center ${link}`}>
               Витрина
             </Link>
             <Link href="/aromaty/" className={`min-h-11 content-center ${link}`}>

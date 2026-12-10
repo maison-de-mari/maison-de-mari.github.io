@@ -18,12 +18,14 @@ const RAIL: { id: "ring" | Mood; label: string }[] = [{ id: "ring", label: "Ви
  *   (Витрина, затем полки по настроениям); подписи — при наведении и коротко при смене раздела.
  * Телефон и планшет: те же разделы строкой кнопок («Витрина», «Ароматы», корзина).
  * Раздел, где сейчас посетитель, подсвечен золотом.
- * Витрина — главная страница, полки со всеми ароматами — /aromaty: из одной в другую — переходом, внутри — прокруткой.
+ * Логотип — главная (/), 3D-витрина — /vitrina, полки со всеми ароматами — /aromaty: между страницами — переходом, внутри — прокруткой.
  */
 export function SiteNav() {
   const path = usePathname() ?? "/";
   const router = useRouter();
   const onShelfPage = path.startsWith("/aromaty");
+  const onVitrina = path.startsWith("/vitrina");
+  const onHome = !onShelfPage && !onVitrina;
   const [where, setWhere] = useState<Where>("ring");
   const [scrolled, setScrolled] = useState(false);
 
@@ -53,19 +55,19 @@ export function SiteNav() {
     };
   }, [path]);
 
-  const go = (id: "top" | "shelf" | Mood) => {
-    // витрина и полки — разные страницы: переходим, а внутри страницы — прокручиваем
-    if (id === "top" && onShelfPage) return router.push(`${BASE}/`);
-    if (id !== "top" && !onShelfPage) return router.push(`${BASE}/aromaty/${id === "shelf" ? "" : `#mood-${id}`}`);
+  const go = (id: "home" | "top" | "shelf" | Mood) => {
+    // главная, витрина и полки — разные страницы: переходим, а внутри страницы — прокручиваем
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (id === "home") return onHome ? window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }) : router.push(`${BASE}/`);
+    if (id === "top" && !onVitrina) return router.push(`${BASE}/vitrina/`);
+    if (id !== "top" && !onShelfPage) return router.push(`${BASE}/aromaty/${id === "shelf" ? "" : `#mood-${id}`}`);
     const el = id === "top" ? null : document.getElementById(id === "shelf" ? "shelf" : `mood-${id}`);
     const top = el ? el.getBoundingClientRect().top + window.scrollY - (id === "shelf" ? 0 : 96) : 0;
     window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
   };
 
-  const inShelf = where !== "ring";
-  // в начале полок (до первого настроения) отмечаем первую полку
-  const mark: "ring" | Mood = where === "shelf" ? MOODS[0] : where;
+  // на главной ни один раздел линейки не отмечен; на полках (до первого настроения) — первая полка
+  const mark: "ring" | Mood | null = onHome ? null : onShelfPage && (where === "ring" || where === "shelf") ? MOODS[0] : where === "shelf" ? MOODS[0] : where;
   // при смене раздела его название коротко показывается рядом с линейкой
   const [flash, setFlash] = useState<"ring" | Mood | null>(null);
   const [seen, setSeen] = useState(mark);
@@ -89,7 +91,7 @@ export function SiteNav() {
       <div className="relative flex items-start justify-between gap-2 px-3 pt-3 sm:px-8 sm:pt-6">
         <a
           href={`${BASE}/`}
-          onClick={(e) => (e.preventDefault(), go("top"))}
+          onClick={(e) => (e.preventDefault(), go("home"))}
           className="pointer-events-auto shrink-0 pt-2 font-script text-[1.08rem] leading-none text-gold min-[360px]:text-[1.16rem] min-[400px]:text-[1.3rem] min-[420px]:text-[1.5rem] sm:pt-1 sm:text-[2.4rem]"
         >
           Maison De Mari
@@ -97,10 +99,10 @@ export function SiteNav() {
 
         {/* телефон и планшет: строка кнопок */}
         <div className="pointer-events-auto relative flex items-center gap-1 sm:gap-2 lg:hidden">
-          <Pill active={!inShelf} onClick={() => go("top")}>
+          <Pill active={onVitrina} onClick={() => go("top")}>
             Витрина
           </Pill>
-          <Pill active={inShelf} onClick={() => go("shelf")}>
+          <Pill active={onShelfPage} onClick={() => go("shelf")}>
             Ароматы
           </Pill>
           <CartPill />

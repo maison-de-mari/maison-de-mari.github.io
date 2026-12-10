@@ -1,0 +1,98 @@
+"use client";
+
+import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
+
+/**
+ * Первый экран главной — обычная страница бутика: слева слоган, что продаём и две кнопки,
+ * справа арка-ниша (как в ротонде) с кадром 3D-витрины — нажали и вошли в витрину.
+ */
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+export function HomeHero({ count, brands }: { count: number; brands: number }) {
+  const reduce = useReducedMotion();
+  const rise = (i: number) => ({
+    initial: { opacity: 0, y: reduce ? 0 : 16 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.8, ease: EASE, delay: 0.15 + i * 0.1 },
+  });
+
+  return (
+    <section className="relative mx-auto grid max-w-[1280px] items-center gap-12 px-5 pt-28 pb-16 sm:px-8 sm:pt-36 lg:min-h-[100svh] lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pt-28 lg:pb-20">
+      <div className="text-center lg:text-left">
+        <motion.p {...rise(0)} className="text-[11px] font-medium uppercase tracking-[0.32em] text-soft">
+          Парфюмерный бутик · Ташкент
+        </motion.p>
+        <motion.h1 {...rise(1)} className="mt-6 font-serif text-[clamp(2.4rem,5.4vw,4.4rem)] font-light leading-[1.04] text-ink text-balance">
+          Любовь нельзя увидеть — её можно только почувствовать. <em className="text-gold">Как аромат.</em>
+        </motion.h1>
+        <motion.p {...rise(2)} className="mx-auto mt-7 max-w-[34rem] text-[17px] leading-relaxed text-soft lg:mx-0">
+          Распив 5 и 10 мл и флаконы под заказ: Louis Vuitton, Creed, Tom Ford, Maison Francis Kurkdjian, Orto Parisi и другие. Заказы — в Telegram.
+        </motion.p>
+
+        <motion.div {...rise(3)} className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
+          <Link
+            href="/vitrina/"
+            className="group relative inline-flex h-[52px] w-full items-center justify-center gap-3 overflow-hidden rounded-full bg-ink px-9 text-[11px] font-medium uppercase tracking-[0.28em] text-night transition-colors duration-500 hover:text-ink sm:w-auto"
+          >
+            <span aria-hidden className="absolute inset-0 translate-y-full bg-[linear-gradient(180deg,#d4b072,#a57d3c)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0" />
+            <span className="relative">Войти в витрину</span>
+            <svg aria-hidden viewBox="0 0 24 24" className="relative size-4 transition-transform duration-500 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 12h15M14 7l5 5-5 5" />
+            </svg>
+          </Link>
+          <Link
+            href="/aromaty/"
+            className="inline-flex h-[52px] w-full items-center justify-center rounded-full bg-card/70 px-9 text-[11px] font-medium uppercase tracking-[0.28em] text-ink ring-1 ring-ink/20 backdrop-blur-sm transition-[box-shadow,color] duration-300 hover:text-gold hover:ring-gold/60 sm:w-auto"
+          >
+            Все ароматы
+          </Link>
+        </motion.div>
+
+        <motion.dl {...rise(4)} className="mx-auto mt-12 grid max-w-[30rem] grid-cols-3 border-t border-gold/30 pt-6 lg:mx-0">
+          {[
+            [String(count), "ароматов"],
+            [String(brands), "брендов"],
+            ["5 · 10", "мл распив"],
+          ].map(([n, l]) => (
+            <div key={l} className="text-center lg:text-left">
+              <dt className="sr-only">{l}</dt>
+              <dd className="font-serif text-[30px] leading-none text-ink tabular-nums">{n}</dd>
+              <dd className="mt-2 text-[11px] uppercase tracking-[0.2em] text-soft">{l}</dd>
+            </div>
+          ))}
+        </motion.dl>
+      </div>
+
+      {/* арка-ниша с кадром витрины */}
+      <motion.div
+        initial={{ opacity: 0, y: reduce ? 0 : 24, scale: reduce ? 1 : 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 1.1, ease: EASE, delay: 0.25 }}
+        className="mx-auto w-full max-w-[29rem] lg:max-w-[31rem]"
+      >
+        <Link href="/vitrina/" aria-label="Войти в 3D-витрину" className="group block">
+          <span className="block rounded-t-full bg-[linear-gradient(180deg,#e2c487,#a8803f)] p-[6px] shadow-[0_40px_70px_-40px_rgba(110,80,30,0.6)]">
+            <span className="relative block aspect-[4/5] overflow-hidden rounded-t-full bg-paper">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`${BASE}/home/vitrina.webp`}
+                alt="3D-витрина бутика: флаконы по кругу на мраморном столе в гипсовой ротонде"
+                fetchPriority="high"
+                decoding="async"
+                className="size-full object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+              />
+              <span aria-hidden className="pointer-events-none absolute inset-[9px] rounded-t-full ring-1 ring-white/50" />
+              <span className="absolute inset-x-0 bottom-5 flex justify-center">
+                <span className="inline-flex items-center gap-2 rounded-full bg-card/90 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.22em] text-ink shadow-sm ring-1 ring-ink/10 backdrop-blur-md transition-colors group-hover:text-gold">
+                  3D-витрина · покрутите стол
+                </span>
+              </span>
+            </span>
+          </span>
+        </Link>
+      </motion.div>
+    </section>
+  );
+}
