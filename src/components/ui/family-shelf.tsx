@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { RevealText } from "./reveal-text";
 import { FAMILIES } from "@/data/families";
 import { AromaCard, plural } from "./aroma-card";
+import { SectionHead } from "./section-head";
 
 /**
  * Конец главной — «Семейства ароматов»: арки-ниши (как в гипсовой ротонде витрины) с натюрмортами из сырья нот,
@@ -207,13 +207,7 @@ export function FamilyShelf() {
   return (
     <section aria-labelledby="families-title" className="relative pt-24 pb-28 text-ink sm:pt-32">
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-        <div className="text-center">
-          <RevealText as="p" text="Выберите по настроению" className="text-[11px] font-medium uppercase tracking-[0.32em] text-soft" />
-          <h2 id="families-title" className="mt-4 font-serif text-[clamp(2.2rem,4.6vw,3.4rem)] font-light leading-[1.05]">
-            <RevealText text="Семейства ароматов" delay={0.2} />
-          </h2>
-          <span aria-hidden className="mx-auto mt-6 block h-px w-16 bg-gold/70" />
-        </div>
+        <SectionHead id="families-title" eyebrow="Выберите по настроению" title="Семейства ароматов" />
 
         {/* бегущая лента арок (бесконечная): копии по краям скрыты от экранного диктора и клавиатуры */}
         <ul

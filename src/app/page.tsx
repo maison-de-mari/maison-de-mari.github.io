@@ -1,6 +1,7 @@
 import { HomeHero } from "@/components/ui/home-hero";
 import { FamilyShelf } from "@/components/ui/family-shelf";
 import { BrandWall } from "@/components/ui/brand-wall";
+import { SectionHead } from "@/components/ui/section-head";
 import { aromas } from "@/data/aromas";
 
 /**
@@ -23,18 +24,19 @@ export default function Home() {
 
       {/* как заказать */}
       <section aria-labelledby="how-title" className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8 sm:py-24">
-        <h2 id="how-title" className="text-center font-serif text-[clamp(2rem,4vw,3rem)] font-light leading-tight text-ink">
-          Как заказать
-        </h2>
-        <span aria-hidden className="mx-auto mt-6 block h-px w-16 bg-gold/70" />
-        <ol className="mt-14 grid gap-10 sm:grid-cols-3 sm:gap-8">
+        <SectionHead id="how-title" eyebrow="Три простых шага" title="Как заказать" />
+        {/* на телефоне — компактные строки (номер слева), с планшета — три арки */}
+        <ol className="mt-12 grid gap-3 sm:mt-14 sm:grid-cols-3 sm:gap-8">
           {STEPS.map((s, i) => (
-            <li key={s.t} className="rounded-t-[999px] rounded-b-3xl bg-card/70 px-7 pb-9 pt-14 text-center ring-1 ring-ink/[0.06] backdrop-blur-[2px]">
-              <span aria-hidden className="font-serif text-[44px] italic leading-none text-gold">
+            <li
+              key={s.t}
+              className="grid grid-cols-[3.25rem_1fr] items-start gap-x-4 rounded-2xl bg-card/70 px-5 py-5 ring-1 ring-ink/[0.06] backdrop-blur-[2px] sm:block sm:rounded-t-[999px] sm:rounded-b-3xl sm:px-7 sm:pb-9 sm:pt-14 sm:text-center"
+            >
+              <span aria-hidden className="row-span-2 font-serif text-[38px] italic leading-none text-gold sm:text-[44px]">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <h3 className="mt-5 font-serif text-[24px] leading-tight text-ink">{s.t}</h3>
-              <p className="mx-auto mt-3 max-w-[18rem] text-[15px] leading-relaxed text-soft">{s.d}</p>
+              <h3 className="font-serif text-[21px] leading-tight text-ink sm:mt-5 sm:text-[24px]">{s.t}</h3>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-soft sm:mx-auto sm:mt-3 sm:max-w-[18rem]">{s.d}</p>
             </li>
           ))}
         </ol>

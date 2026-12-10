@@ -80,7 +80,7 @@ export function SiteFooter() {
               Витрина
             </Link>
             <Link href="/aromaty/" className={`min-h-11 content-center ${link}`}>
-              Все ароматы
+              Ароматы
             </Link>
             <button type="button" onClick={() => cartPanel.open()} className={`min-h-11 ${link}`}>
               Корзина

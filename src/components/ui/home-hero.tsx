@@ -50,16 +50,16 @@ export function HomeHero({ count, brands }: { count: number; brands: number }) {
           </Link>
         </motion.div>
 
-        <motion.dl {...rise(4)} className="mx-auto mt-12 grid max-w-[30rem] grid-cols-3 border-t border-gold/30 pt-6 lg:mx-0">
+        <motion.dl {...rise(4)} className="mx-auto mt-12 grid max-w-[32rem] grid-cols-3 divide-x divide-gold/25 border-t border-gold/30 pt-7 lg:mx-0">
           {[
             [String(count), "ароматов"],
             [String(brands), "брендов"],
             ["5 · 10", "мл распив"],
           ].map(([n, l]) => (
-            <div key={l} className="text-center lg:text-left">
+            <div key={l} className="px-2 text-center first:pl-0 lg:px-6 lg:text-left">
               <dt className="sr-only">{l}</dt>
-              <dd className="font-serif text-[30px] leading-none text-ink tabular-nums">{n}</dd>
-              <dd className="mt-2 text-[11px] uppercase tracking-[0.2em] text-soft">{l}</dd>
+              <dd className="font-serif text-[clamp(2.1rem,3.4vw,2.75rem)] italic leading-none text-gold tabular-nums">{n}</dd>
+              <dd className="mt-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-soft">{l}</dd>
             </div>
           ))}
         </motion.dl>

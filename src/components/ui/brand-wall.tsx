@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { aromas, type AromaWithImages } from "@/data/aromas";
 import { AromaCard, plural } from "./aroma-card";
+import { SectionHead } from "./section-head";
 
 /**
  * «Бренды в бутике» — стена квадратных плиток с фирменными логотипами брендов (надпись как в оригинале, у кого есть — эмблема).
@@ -88,13 +89,7 @@ export function BrandWall() {
   return (
     <section aria-labelledby="brands-title" className="relative py-24 sm:py-28">
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-        <div className="text-center">
-          <p className="text-[11px] font-medium uppercase tracking-[0.32em] text-soft">{BRANDS.length} домов парфюмерии</p>
-          <h2 id="brands-title" className="mt-4 font-serif text-[clamp(2rem,4vw,3rem)] font-light leading-tight text-ink">
-            Бренды в бутике
-          </h2>
-          <span aria-hidden className="mx-auto mt-6 block h-px w-16 bg-gold/70" />
-        </div>
+        <SectionHead id="brands-title" eyebrow={`${BRANDS.length} домов парфюмерии`} title="Бренды в бутике" />
 
         <motion.ul
           variants={grid}

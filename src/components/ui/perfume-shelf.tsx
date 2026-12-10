@@ -9,8 +9,9 @@
  */
 
 import { setCovered } from "@/lib/cover";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { RevealText } from "./reveal-text";
+import { SectionHead } from "./section-head";
 import { AnimatePresence, LayoutGroup, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { ChevronLeft, Minus, Plus } from "lucide-react";
 import { aromas as ALL, FRONT_ONLY, minSum, minUsd, type AromaWithImages } from "@/data/aromas";
@@ -40,6 +41,16 @@ const FLAT: Record<string, number> = {
 
 const priceFrom = (a: AromaWithImages) => (a.ask ? "цена по запросу" : a.usd ? `от ${minUsd(a)} $` : `от ${sum(minSum(a))}`);
 const notes = (list: readonly Note[]) => list.map((n) => NOTE[n][0]).join(" · ");
+/** флаконов на одной полке: на телефоне 3 (крупнее, подписи читаются), с планшета — 4 */
+const NARROW = "(max-width: 639px)";
+const subscribeNarrow = (cb: () => void) => {
+  const m = window.matchMedia(NARROW);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const usePerShelf = () =>
+  useSyncExternalStore(subscribeNarrow, () => (window.matchMedia(NARROW).matches ? 3 : 4), () => 4);
+
 const chunk = <T,>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
 // ───────────────────────── флакон, который можно повернуть
@@ -83,6 +94,7 @@ export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWit
 
   // полки появляются при прокрутке: флаконы поднимаются волной, подписи проявляются, по стеклу бежит блик;
   // ряды чуть отстают от страницы (параллакс) — появляется глубина
+  const per = usePerShelf();
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -106,7 +118,8 @@ export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWit
       });
       return () => mm.revert();
     },
-    { scope: root },
+    // ряды перестраиваются при смене числа флаконов на полке (телефон ↔ планшет) — анимации заводятся заново
+    { scope: root, dependencies: [per], revertOnUpdate: true },
   );
   const [openId, setOpenId] = useState<string | null>(initial);
   // адрес в строке браузера — у открытого аромата свой (им можно поделиться), закрыли — снова все ароматы
@@ -140,13 +153,8 @@ export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWit
     <section ref={root} id="shelf" aria-labelledby="shelf-title" className="relative w-full scroll-mt-0 text-ink">
       <LayoutGroup>
         <div className="mx-auto w-full max-w-[1100px] px-4 pt-20 pb-16 sm:px-6">
-          <header className="mb-14 text-center">
-            <RevealText as="p" text="Все ароматы бутика" className="text-[11px] font-medium uppercase tracking-[0.32em] text-soft" stagger={0.1} />
-            {/* полки — своя страница (/aromaty), поэтому главный заголовок страницы */}
-            <h1 id="shelf-title" className="mt-3 font-serif text-[clamp(2.4rem,5vw,3.8rem)] font-light leading-none">
-              <RevealText text="Витрина" delay={0.3} />
-            </h1>
-          </header>
+          {/* полки — своя страница (/aromaty), поэтому главный заголовок страницы; «Витрина» — это 3D-страница /vitrina */}
+          <SectionHead as="h1" id="shelf-title" eyebrow="Полки по настроению" title="Ароматы" className="mb-14" />
 
           {MOODS.map((mood) => {
             const list = items.filter((a) => MOOD_OF[a.slug] === mood);
@@ -157,9 +165,9 @@ export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWit
                   <RevealText text={MOOD_TITLE[mood]} stagger={0.1} />
                   <span aria-hidden className="h-px flex-1 bg-gold/40" />
                 </h2>
-                {chunk(list, 4).map((row, r) => (
+                {chunk(list, per).map((row, r) => (
                   <div key={r} data-shelf-row className="relative mb-14">
-                    <ul className="relative z-10 grid grid-cols-4 items-end gap-3 px-2 sm:gap-8 sm:px-8">
+                    <ul className="relative z-10 grid grid-cols-3 items-end gap-4 px-3 sm:grid-cols-4 sm:gap-8 sm:px-8">
                       {row.map((a) => (
                         <li key={a.slug} data-shelf-bottle className="flex flex-col items-center">
                           {openId === a.slug ? (
@@ -204,11 +212,11 @@ export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWit
                       ))}
                     </ul>
                     <GlassShelf />
-                    <div className="mt-6 grid grid-cols-4 gap-3 px-2 sm:gap-8 sm:px-8">
+                    <div className="mt-6 grid grid-cols-3 gap-4 px-3 sm:grid-cols-4 sm:gap-8 sm:px-8">
                       {row.map((a) => (
                         <div key={a.slug} data-shelf-label className="min-w-0 text-center">
-                          <div className="truncate text-[10px] font-medium uppercase tracking-[0.2em] text-gold sm:text-[11px]">{a.brand}</div>
-                          <div className="mt-1 truncate font-serif text-[16px] leading-tight sm:text-[19px]">{a.name}</div>
+                          <div className="line-clamp-2 text-[10px] font-medium uppercase leading-snug tracking-[0.14em] text-gold sm:truncate sm:text-[11px] sm:tracking-[0.2em]">{a.brand}</div>
+                          <div className="mt-1 line-clamp-2 font-serif text-[16px] leading-tight sm:line-clamp-1 sm:text-[19px]">{a.name}</div>
                           <div className="mt-0.5 text-[12px] text-soft tabular-nums sm:text-[13px]">{priceFrom(a)}</div>
                         </div>
                       ))}
@@ -513,7 +521,7 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
             onClick={onClose}
             className="group -ml-1 mb-8 inline-flex min-h-11 items-center gap-2 self-start px-1 text-[11px] font-medium uppercase tracking-[0.26em] text-soft transition-colors hover:text-ink"
           >
-            <ChevronLeft className="size-4 transition-transform duration-300 group-hover:-translate-x-1" strokeWidth={1.5} /> К витрине
+            <ChevronLeft className="size-4 transition-transform duration-300 group-hover:-translate-x-1" strokeWidth={1.5} /> Ко всем ароматам
           </motion.button>
           <ShareButton a={a} />
 
