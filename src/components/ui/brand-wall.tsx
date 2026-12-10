@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { aromas, type AromaWithImages } from "@/data/aromas";
 import { AromaCard, plural } from "./aroma-card";
@@ -107,6 +108,13 @@ export function BrandWall() {
               <Tile b={b} on={sel === b.name} onClick={() => pick(b.name)} />
             </motion.li>
           ))}
+          {/* две плитки-действия дополняют стену до ровных рядов (36 = 6×6 · 4×9 · 3×12) */}
+          <motion.li variants={cell}>
+            <ActionTile href="/aromaty/" title="Все ароматы" note={`${aromas.length} ${plural(aromas.length)}`} icon="arrow" />
+          </motion.li>
+          <motion.li variants={cell}>
+            <ActionTile href="https://t.me/Maisondemari" external title="Не нашли бренд?" note="Спросите в Telegram" noteShort="В Telegram" icon="tg" />
+          </motion.li>
         </motion.ul>
 
         {/* ароматы выбранного бренда */}
@@ -239,5 +247,87 @@ function Tile({ b, on, onClick }: { b: Brand; on: boolean; onClick: () => void }
         </span>
       )}
     </motion.button>
+  );
+}
+
+/** плитка-действие в конце стены: прозрачная, с золотой рамкой — чтобы отличалась от плиток брендов */
+function ActionTile({
+  href,
+  title,
+  note,
+  noteShort,
+  icon,
+  external,
+}: {
+  href: string;
+  title: string;
+  note: string;
+  /** короткая подпись для телефона */
+  noteShort?: string;
+  icon: "arrow" | "tg";
+  external?: boolean;
+}) {
+  const reduce = useReducedMotion();
+  const body = (
+    <motion.span
+      initial="rest"
+      whileHover="hover"
+      whileFocus="hover"
+      whileTap={{ scale: 0.96 }}
+      variants={{ rest: { y: 0 }, hover: { y: reduce ? 0 : -5 } }}
+      transition={{ type: "spring", stiffness: 380, damping: 26 }}
+      className="group relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-xl border border-gold/45 bg-paper/40 px-2 text-center backdrop-blur-[2px] transition-[background-color,box-shadow,border-color] duration-500 hover:border-gold hover:bg-card/80 hover:shadow-[0_22px_40px_-26px_rgba(110,80,30,0.55)] sm:gap-3 sm:rounded-2xl sm:px-3"
+    >
+      <span className="grid size-9 place-items-center rounded-full border border-gold/50 text-gold transition-colors duration-500 group-hover:bg-[linear-gradient(160deg,#e2c487,#a8803f)] group-hover:text-ink sm:size-11">
+        {icon === "arrow" ? (
+          <motion.svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-4 sm:size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            variants={{ rest: { x: 0 }, hover: { x: reduce ? 0 : 3 } }}
+          >
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </motion.svg>
+        ) : (
+          <motion.svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-4 sm:size-5"
+            fill="currentColor"
+            variants={{ rest: { rotate: 0 }, hover: { rotate: reduce ? 0 : -12 } }}
+          >
+            <path d="M21.4 3.6 2.9 10.7c-1.3.5-1.2 1.3-.2 1.6l4.7 1.5 1.8 5.6c.2.7.4.9.9.9.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.4-1.6ZM9.6 14.6l-.4 4.1-1.5-4.9 10.6-6.7-8.7 7.5Z" />
+          </motion.svg>
+        )}
+      </span>
+      <span className="font-serif text-[clamp(0.8rem,1.5vw,1.08rem)] leading-tight text-ink transition-colors duration-500 group-hover:text-gold">
+        {title}
+      </span>
+      <span className="text-[9px] font-medium uppercase tracking-[0.14em] text-soft sm:text-[10px] sm:tracking-[0.22em]">
+        {noteShort ? (
+          <>
+            <span className="sm:hidden">{noteShort}</span>
+            <span className="hidden sm:inline">{note}</span>
+          </>
+        ) : (
+          note
+        )}
+      </span>
+    </motion.span>
+  );
+  const cls = "block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-gold sm:rounded-2xl";
+  return external ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
+      {body}
+    </a>
+  ) : (
+    <Link href={href} className={cls}>
+      {body}
+    </Link>
   );
 }
