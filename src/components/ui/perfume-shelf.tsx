@@ -502,7 +502,6 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
             <span aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 h-px w-[150%] -translate-x-1/2 bg-[linear-gradient(to_right,transparent,color-mix(in_srgb,var(--color-gold)_55%,transparent),transparent)]" />
           </div>
 
-          <p className="relative mt-[5vh] font-serif text-[15px] italic text-soft md:mt-[11vh]">Потяните, чтобы повернуть</p>
         </div>
 
         {/* правая часть — тихий «паспорт» аромата: строки проявляются по очереди из лёгкой дымки, золотые линии прочерчиваются */}
