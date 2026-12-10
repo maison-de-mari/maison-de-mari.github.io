@@ -6,37 +6,64 @@ import { aromas, type AromaWithImages } from "@/data/aromas";
 import { AromaCard, plural } from "./aroma-card";
 
 /**
- * «Бренды в бутике» — стена квадратных плиток: в каждой медальон-монограмма бренда в золотом кольце и название.
- * Появляются по очереди при прокрутке; при наведении плитка приподнимается, кольцо медальона дорисовывается, рамка — золотом;
+ * «Бренды в бутике» — стена квадратных плиток с фирменными логотипами брендов (надпись как в оригинале, у кого есть — эмблема).
+ * Появляются по очереди при прокрутке; при наведении плитка приподнимается, логотип золотеет, пробегает блик и прочерчивается черта;
  * нажатие — плитка «вдавливается» и становится золотой, ниже раскрываются ароматы бренда. Повторное нажатие — закрыть.
  */
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** монограммы, где буквы по словам звучат хуже, чем принято у самого бренда */
-const MONO: Record<string, string> = {
-  Chanel: "CC",
-  Dior: "CD",
-  "Dolce & Gabbana": "D&G",
-  "Zielinski & Rozen": "Z&R",
-  "Parfums de Marly": "PdM",
-  "Maison Francis Kurkdjian": "MFK",
-  YSL: "YSL",
-};
-const mono = (b: string) =>
-  MONO[b] ??
-  b
-    .split(/\s+/)
-    .filter((w) => /^[A-Za-zÀ-ÿ]/.test(w))
-    .map((w) => w[0].toUpperCase())
-    .join("")
-    .slice(0, 3);
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-type Brand = { name: string; mono: string; items: AromaWithImages[] };
+/**
+ * Фирменные логотипы (public/brands/*.webp — силуэт на прозрачном фоне, красится цветом через mask):
+ * file, соотношение сторон и вид — «word» (надпись бренда, как в оригинале; имя отдельно не пишем)
+ * или «mark» (эмблема без надписи — под ней имя бренда). У кого логотипа нет — имя набрано в духе надписи.
+ */
+type Logo = { file: string; ar: number; kind: "word" | "mark"; /** поправка размера для тонких и мелких логотипов */ s?: number };
+const LOGO: Record<string, Logo> = {
+  "Agent Provocateur": { file: "agent-provocateur", ar: 2.82, s: 1.3, kind: "word" },
+  Amouage: { file: "amouage", ar: 1.53, s: 1.45, kind: "word" },
+  "Attar Collection": { file: "attar-collection", ar: 0.99, s: 1.3, kind: "word" },
+  Bvlgari: { file: "bvlgari", ar: 10.16, kind: "word" },
+  Byredo: { file: "byredo", ar: 4.81, kind: "word" },
+  "Carolina Herrera": { file: "carolina-herrera", ar: 16, s: 1.1, kind: "word" },
+  Chanel: { file: "chanel", ar: 6.4, kind: "word" },
+  Chopard: { file: "chopard", ar: 2.44, s: 1.15, kind: "word" },
+  "Clive Christian": { file: "clive-christian-mark", ar: 1.18, kind: "mark" },
+  Creed: { file: "creed", ar: 2.55, kind: "word" },
+  Dior: { file: "dior", ar: 2.52, kind: "word" },
+  "Dolce & Gabbana": { file: "dolce-gabbana-mark", ar: 1.4, kind: "mark" },
+  "Dries Van Noten": { file: "dries-van-noten", ar: 16.84, kind: "word" },
+  "Essential Parfums": { file: "essential-parfums", ar: 3.14, s: 1.5, kind: "word" },
+  Guerlain: { file: "guerlain", ar: 7.36, kind: "word" },
+  Hermès: { file: "hermes", ar: 1.71, s: 1.2, kind: "word" },
+  "Hormone Paris": { file: "hormone-paris", ar: 2.48, s: 1.3, kind: "word" },
+  Lattafa: { file: "lattafa", ar: 0.76, s: 1.25, kind: "word" },
+  "Louis Vuitton": { file: "louis-vuitton", ar: 0.82, s: 1.2, kind: "word" },
+  "Maison Crivelli": { file: "maison-crivelli", ar: 8.89, s: 1.05, kind: "word" },
+  "Orto Parisi": { file: "orto-parisi", ar: 10.16, s: 1.05, kind: "word" },
+  "Parfums de Marly": { file: "parfums-de-marly", ar: 8, s: 1.3, kind: "word" },
+  "Penhaligon’s": { file: "penhaligons", ar: 6.21, s: 1.25, kind: "word" },
+  Phlur: { file: "phlur", ar: 5.61, kind: "word" },
+  Prada: { file: "prada", ar: 6.53, kind: "word" },
+  "Tom Ford": { file: "tom-ford", ar: 6.81, kind: "word" },
+  Versace: { file: "versace-mark", ar: 1.96, s: 1.4, kind: "word" },
+  "Vilhelm Parfumerie": { file: "vilhelm", ar: 3.28, s: 1.4, kind: "word" },
+  YSL: { file: "ysl", ar: 5.57, s: 1.15, kind: "word" },
+  "Zielinski & Rozen": { file: "zielinski-rozen", ar: 4.71, s: 1.2, kind: "word" },
+};
+
+/** размер логотипа в плитке: одинаковый «вес» у узких и широких — ширина ∝ √(соотношение), с пределами по ширине и высоте */
+const logoBox = ({ ar, kind, s = 1 }: Logo) => {
+  const maxH = (kind === "mark" ? 36 : 46) * s; // % ширины плитки
+  const w = Math.min(84, 32 * s * Math.sqrt(ar), maxH * ar);
+  return { width: `${w}%`, aspectRatio: String(ar) };
+};
+
+type Brand = { name: string; logo?: Logo; items: AromaWithImages[] };
 const BRANDS: Brand[] = [...new Set(aromas.map((a) => a.brand))]
   .sort((a, b) => a.localeCompare(b, "en"))
-  .map((name) => ({ name, mono: mono(name), items: aromas.filter((a) => a.brand === name) }));
-
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  .map((name) => ({ name, logo: LOGO[name], items: aromas.filter((a) => a.brand === name) }));
 
 export function BrandWall() {
   const [sel, setSel] = useState<string | null>(null);
@@ -133,17 +160,18 @@ export function BrandWall() {
   );
 }
 
-/** плитка бренда: квадрат, медальон-монограмма и имя; состояния rest / hover / on передаются вниз вариантами */
+/** плитка бренда: квадрат с фирменным логотипом; состояния rest / hover / on передаются вниз вариантами */
 function Tile({ b, on, onClick }: { b: Brand; on: boolean; onClick: () => void }) {
   const reduce = useReducedMotion();
-  const id = `ring-${slug(b.name)}`;
-  const long = b.mono.length > 2;
+  const L = b.logo;
+  const color = on ? "bg-ink" : "bg-ink/85 group-hover:bg-gold group-focus-visible:bg-gold";
   return (
     <motion.button
       type="button"
       onClick={onClick}
       aria-pressed={on}
       aria-controls="brand-items"
+      aria-label={b.name}
       initial={false}
       animate={on ? "on" : "rest"}
       whileHover={on ? "on" : "hover"}
@@ -155,10 +183,10 @@ function Tile({ b, on, onClick }: { b: Brand; on: boolean; onClick: () => void }
         on: { y: reduce ? 0 : -3 },
       }}
       transition={{ type: "spring", stiffness: 380, damping: 26 }}
-      className={`group relative flex aspect-square w-full flex-col items-center justify-center gap-2.5 overflow-hidden rounded-xl px-2 sm:gap-4 sm:rounded-2xl sm:px-3 text-center outline-none ring-1 backdrop-blur-[2px] transition-[background-color,box-shadow] duration-500 focus-visible:ring-2 focus-visible:ring-gold ${
+      className={`group relative flex aspect-square w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl px-2 text-center outline-none ring-1 backdrop-blur-[2px] transition-[background-color,box-shadow] duration-500 focus-visible:ring-2 focus-visible:ring-gold sm:rounded-2xl sm:px-3 ${
         on
-          ? "bg-[linear-gradient(160deg,#e9cf98,#b58c4a)] shadow-[0_24px_44px_-26px_rgba(110,80,30,0.7)] ring-gold/60"
-          : "bg-card/70 shadow-[0_10px_30px_-26px_rgba(70,45,20,0.4)] ring-ink/[0.07] hover:shadow-[0_22px_40px_-26px_rgba(110,80,30,0.55)] hover:ring-gold/45"
+          ? "bg-[linear-gradient(160deg,#ecd6a6,#c19a58)] shadow-[0_24px_44px_-26px_rgba(110,80,30,0.7)] ring-gold/60"
+          : "bg-card/75 shadow-[0_10px_30px_-26px_rgba(70,45,20,0.4)] ring-ink/[0.07] hover:shadow-[0_22px_40px_-26px_rgba(110,80,30,0.55)] hover:ring-gold/45"
       }`}
     >
       {/* блик, пробегающий по плитке при наведении */}
@@ -166,44 +194,50 @@ function Tile({ b, on, onClick }: { b: Brand; on: boolean; onClick: () => void }
         aria-hidden
         variants={{ rest: { x: "-120%" }, hover: { x: "120%" }, on: { x: "120%" } }}
         transition={{ duration: reduce ? 0 : 0.9, ease: EASE }}
-        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-[-18deg] bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.55),transparent)]"
+        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-[-18deg] bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.6),transparent)]"
       />
 
-      {/* медальон: тонкое двойное кольцо, внешнее дорисовывается при наведении */}
-      <span className="relative grid size-[clamp(2.7rem,8.5vw,4.6rem)] place-items-center">
-        <svg aria-hidden viewBox="0 0 80 80" className="absolute inset-0 size-full -rotate-90">
-          <defs>
-            <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor={on ? "#3a2c1c" : "#d9b878"} />
-              <stop offset="1" stopColor={on ? "#1f1914" : "#8a672f"} />
-            </linearGradient>
-          </defs>
-          <circle cx="40" cy="40" r="31" fill="none" stroke={`url(#${id})`} strokeOpacity={on ? 0.9 : 0.55} strokeWidth="1" />
-          <motion.circle
-            cx="40"
-            cy="40"
-            r="37"
-            fill="none"
-            stroke={`url(#${id})`}
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            variants={{ rest: { pathLength: 0.28, rotate: 0 }, hover: { pathLength: 1, rotate: 120 }, on: { pathLength: 1, rotate: 0 } }}
-            transition={{ duration: reduce ? 0 : 0.9, ease: EASE }}
-            style={{ originX: "50%", originY: "50%" }}
-          />
-        </svg>
-        <motion.span
-          variants={{ rest: { scale: 1 }, hover: { scale: reduce ? 1 : 1.08 }, on: { scale: 1 } }}
-          transition={{ type: "spring", stiffness: 300, damping: 20 }}
-          className={`font-serif italic leading-none transition-colors duration-500 ${long ? "text-[clamp(0.8rem,2.2vw,1.2rem)]" : "text-[clamp(1.1rem,3vw,1.65rem)]"} ${
-            on ? "text-ink" : "text-gold"
-          }`}
-        >
-          {b.mono}
-        </motion.span>
-      </span>
+      {/* тонкая золотая черта снизу — прочерчивается при наведении */}
+      <motion.span
+        aria-hidden
+        variants={{ rest: { scaleX: 0 }, hover: { scaleX: 1 }, on: { scaleX: 1 } }}
+        transition={{ duration: reduce ? 0 : 0.6, ease: EASE }}
+        className={`pointer-events-none absolute inset-x-[22%] bottom-[14%] h-px origin-center ${on ? "bg-ink/40" : "bg-gold/70"}`}
+      />
 
-      <span className={`relative font-serif text-[clamp(0.8rem,1.5vw,1.08rem)] leading-tight text-ink`}>{b.name}</span>
+      {L ? (
+        <motion.span
+          aria-hidden
+          variants={{ rest: { scale: 1 }, hover: { scale: reduce ? 1 : 1.05 }, on: { scale: 1 } }}
+          transition={{ type: "spring", stiffness: 300, damping: 22 }}
+          className={`relative block transition-colors duration-500 ${color}`}
+          style={{
+            ...logoBox(L),
+            WebkitMaskImage: `url(${BASE}/brands/${L.file}.webp)`,
+            maskImage: `url(${BASE}/brands/${L.file}.webp)`,
+            WebkitMaskSize: "contain",
+            maskSize: "contain",
+            WebkitMaskRepeat: "no-repeat",
+            maskRepeat: "no-repeat",
+            WebkitMaskPosition: "center",
+            maskPosition: "center",
+          }}
+        />
+      ) : null}
+
+      {/* имя: у эмблемы — подпись под ней; если логотипа нет — имя набрано как надпись бренда */}
+      {(!L || L.kind === "mark") && (
+        <span
+          aria-hidden
+          className={`relative transition-colors duration-500 ${
+            L
+              ? "font-serif text-[clamp(0.78rem,1.4vw,1rem)] leading-tight"
+              : "font-serif text-[2.4vw] uppercase leading-snug tracking-[0.05em] sm:text-[clamp(0.72rem,1.35vw,0.98rem)] sm:tracking-[0.2em]"
+          } ${on ? "text-ink" : "text-ink/85 group-hover:text-gold"}`}
+        >
+          {b.name}
+        </span>
+      )}
     </motion.button>
   );
 }
