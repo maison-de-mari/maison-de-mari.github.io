@@ -1,5 +1,5 @@
 import { PerfumeCarousel } from "@/components/ui/perfume-carousel";
-import { AromasInvite } from "@/components/ui/aromas-invite";
+import { FamilyShelf } from "@/components/ui/family-shelf";
 import type { RingSpec } from "@/components/ui/glass-showcase/glass-ring";
 import { getAroma, type AromaWithImages } from "@/data/aromas";
 import { PHOTO_BOTTLES } from "@/data/photo-bottles";
@@ -23,7 +23,8 @@ export default function Home() {
   return (
     <main id="main" tabIndex={-1} className="outline-none">
       <PerfumeCarousel items={ringItems} glass={ring} />
-      <AromasInvite />
+      {/* внизу — выбор по семейству: арки-ниши, под ними ароматы выбранного */}
+      <FamilyShelf />
     </main>
   );
 }

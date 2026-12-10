@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { cartPanel, countOf, useCart } from "@/lib/cart";
-import { setTheme, useTheme } from "@/lib/theme";
 import { MOODS, MOOD_TITLE, type Mood } from "@/data/moods";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -105,10 +104,6 @@ export function SiteNav() {
             Ароматы
           </Pill>
           <CartPill />
-          {/* переключатель темы — под корзиной */}
-          <div className="absolute right-0 top-full mt-2">
-            <ThemeToggle small />
-          </div>
         </div>
 
         {/* компьютер: узкая линейка у правого края — корзина и разделы сверху вниз точками */}
@@ -126,7 +121,6 @@ export function SiteNav() {
               </li>
             ))}
           </ul>
-          <ThemeToggle />
         </motion.div>
       </div>
     </nav>
@@ -155,51 +149,6 @@ function RailDot({ label, active, flash, onClick }: { label: string; active: boo
       >
         {label}
       </span>
-    </button>
-  );
-}
-
-/** переключатель темы: светлая ↔ тёмно-серая; луна зовёт в тёмную, солнце — обратно в светлую */
-function ThemeToggle({ small = false }: { small?: boolean }) {
-  const theme = useTheme();
-  const dark = theme === "dark";
-  return (
-    <button
-      type="button"
-      onClick={() => setTheme(dark ? "light" : "dark")}
-      aria-label={dark ? "Светлая тема" : "Тёмная тема"}
-      aria-pressed={dark}
-      title={dark ? "Светлая тема" : "Тёмная тема"}
-      className={`relative grid place-items-center overflow-hidden rounded-full bg-card/85 text-ink shadow-[0_14px_30px_-18px_rgba(70,45,20,0.45)] ring-1 ring-ink/15 backdrop-blur-md transition-colors duration-300 hover:text-gold ${
-        small ? "size-9" : "size-11"
-      }`}
-    >
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.svg
-          key={theme}
-          aria-hidden
-          viewBox="0 0 24 24"
-          className={small ? "size-4" : "size-[18px]"}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          initial={{ rotate: -90, opacity: 0, scale: 0.6 }}
-          animate={{ rotate: 0, opacity: 1, scale: 1 }}
-          exit={{ rotate: 90, opacity: 0, scale: 0.6 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {dark ? (
-            <>
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
-            </>
-          ) : (
-            <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-          )}
-        </motion.svg>
-      </AnimatePresence>
     </button>
   );
 }

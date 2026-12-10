@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Gilda_Display, Jost, Pinyon_Script, Tinos } from "next/font/google";
 import "./globals.css";
+import { ReliefPaper } from "@/components/ui/relief-paper";
 import { SiteNav } from "@/components/ui/site-nav";
 import { Snow } from "@/components/ui/snow";
 import { HeadingSmear } from "@/components/ui/heading-smear";
@@ -13,8 +14,6 @@ const serif = Tinos({ subsets: ["latin", "cyrillic"], weight: "400", variable: "
 // буквы гипсовой монограммы MDM в конце страниц — только латиница, грузится, когда до неё дошли
 const gilda = Gilda_Display({ subsets: ["latin"], weight: "400", variable: "--font-gilda", display: "swap", preload: false });
 const script = Pinyon_Script({ subsets: ["latin"], weight: "400", variable: "--font-pinyon", display: "swap" });
-
-const THEME_SCRIPT = `try{if(localStorage.getItem("mdm-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
 
 export const metadata: Metadata = {
   // адрес сайта — для полных ссылок в превью (Telegram, WhatsApp)
@@ -40,11 +39,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ru" className={`${jost.variable} ${serif.variable} ${script.variable} ${gilda.variable}`} suppressHydrationWarning>
-      <head>
-        {/* тема — до первой отрисовки, чтобы тёмная не мигала светлой */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
       <body>
+        {/* фон всего сайта — бумага с гипсовым рельефом (розы и жасмин, лаванда и пионы, ирисы и роза) */}
+        <ReliefPaper className="fixed inset-0 -z-10" />
         {/* с клавиатуры: первым Tab — сразу к содержимому, мимо меню */}
         <a
           href="#main"
