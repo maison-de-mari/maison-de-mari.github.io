@@ -1,5 +1,6 @@
 import { HomeHero } from "@/components/ui/home-hero";
 import { FamilyShelf } from "@/components/ui/family-shelf";
+import { BrandWall } from "@/components/ui/brand-wall";
 import { aromas } from "@/data/aromas";
 
 /**
@@ -39,19 +40,8 @@ export default function Home() {
         </ol>
       </section>
 
-      {/* бренды */}
-      <section aria-labelledby="brands-title" className="border-y border-gold/25 bg-card/40 py-16 backdrop-blur-[2px]">
-        <div className="mx-auto max-w-[1100px] px-5 text-center sm:px-8">
-          <h2 id="brands-title" className="text-[11px] font-medium uppercase tracking-[0.32em] text-soft">
-            Бренды в бутике
-          </h2>
-          <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 font-serif text-[clamp(1.15rem,2vw,1.5rem)] leading-tight text-ink">
-            {BRANDS.map((b) => (
-              <li key={b}>{b}</li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      {/* бренды — плитки с монограммами, по нажатию ароматы бренда */}
+      <BrandWall />
 
       {/* выбор по семейству: арки-ниши, под ними ароматы выбранного */}
       <FamilyShelf />
