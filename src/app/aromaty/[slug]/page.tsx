@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PHOTO } from "@/data/photos";
 import { notFound } from "next/navigation";
 import { PerfumeShelf } from "@/components/ui/perfume-shelf";
 import { aromas, getAroma } from "@/data/aromas";
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!a) return {};
   const title = `${a.brand} ${a.name} — Maison De Mari`;
   const description = a.description.ru;
-  const image = `/models/${slug}-front.webp`;
+  const image = PHOTO.has(slug) ? `/photos/${slug}.webp` : `/models/${slug}-front.webp`;
   return {
     title,
     description,

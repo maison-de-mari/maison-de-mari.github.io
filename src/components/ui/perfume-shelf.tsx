@@ -14,6 +14,7 @@ import { RevealText } from "./reveal-text";
 import { AnimatePresence, LayoutGroup, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { ChevronLeft, Minus, Plus } from "lucide-react";
 import { aromas as ALL, FRONT_ONLY, minSum, minUsd, type AromaWithImages } from "@/data/aromas";
+import { PHOTO, photoSrc, thumbSrc } from "@/data/photos";
 import { DETAILS, NOTE, type Note } from "@/data/notes";
 import { MOODS, MOOD_OF, MOOD_TITLE } from "@/data/moods";
 import { cart, cartPanel, sum, useCart } from "@/lib/cart";
@@ -22,9 +23,11 @@ import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const TG = "https://t.me/Maisondemari";
 const SPRING = { type: "spring" as const, bounce: 0, duration: 0.55 };
-const img = (slug: string, view: "front" | "back" | "side") => `${BASE}/models/${slug}-${FRONT_ONLY.has(slug) ? "front" : view}.webp`;
+/** фото флакона: у кого есть новое студийное (photos.ts) — оно со всех сторон, как у флаконов только со снимком спереди */
+const img = (slug: string, view: "front" | "back" | "side") =>
+  PHOTO.has(slug) ? photoSrc(slug) : `${BASE}/models/${slug}-${FRONT_ONLY.has(slug) ? "front" : view}.webp`;
 /** облегчённое фото (640 px) — для полки, где флакон небольшой */
-const thumb = (slug: string) => `${BASE}/ring/${slug}-front.webp`;
+const thumb = thumbSrc;
 
 
 /** Плоские флаконы — у них есть фото сбоку; толщина относительно ширины (для поворота) */
@@ -48,7 +51,7 @@ const chunk = <T,>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.leng
 function TurnableBottle({ a, spin, priority }: { a: AromaWithImages; spin?: MotionValue<number>; priority?: boolean }) {
   const fallback = useMotionValue(0);
   const s = spin ?? fallback;
-  const depth = FLAT[a.slug];
+  const depth = PHOTO.has(a.slug) ? undefined : FLAT[a.slug];
   const flat = depth !== undefined;
   const cos = useTransform(s, (v) => Math.cos(v * Math.PI * 2));
   // круглый флакон: силуэт не меняется, перёд плавно перетекает в спину (сумма всегда 1 — не пропадает)

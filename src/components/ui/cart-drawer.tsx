@@ -1,5 +1,6 @@
 "use client";
 
+import { photoSrc } from "@/data/photos";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Minus, Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -15,7 +16,6 @@ import { cart, cartPanel, countOf, sum, totalOf, useCart, useCartOpen, type Cart
  * Фокус внутри панели, Esc закрывает, фокус возвращается на кнопку корзины. Данные формы запоминаются в браузере.
  */
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const TG_USER = "Maisondemari";
 const FORM_KEY = "mdm-checkout";
 const EASE: [number, number, number, number] = [0.32, 0.72, 0, 1]; // как выдвижные панели iOS
@@ -239,7 +239,7 @@ function Row({ item: i }: { item: CartItem }) {
     >
       <div className="grid h-24 w-16 shrink-0 place-items-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`${BASE}/models/${i.slug}-front.webp`} alt="" loading="lazy" className="max-h-full max-w-full object-contain drop-shadow-[0_10px_12px_rgba(40,25,10,.18)]" />
+        <img src={photoSrc(i.slug)} alt="" loading="lazy" className="max-h-full max-w-full object-contain drop-shadow-[0_10px_12px_rgba(40,25,10,.18)]" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">

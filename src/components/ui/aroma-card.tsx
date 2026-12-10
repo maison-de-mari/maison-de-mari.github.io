@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { minSum, minUsd, type AromaWithImages } from "@/data/aromas";
 import { sum } from "@/lib/cart";
+import { photoSrc } from "@/data/photos";
 
 /** Карточка аромата в сетках главной (семейства, бренды): фото флакона в арке, бренд, название, цена — ведёт на страницу аромата */
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const priceFrom = (a: AromaWithImages) => (a.ask ? "цена по запросу" : a.usd ? `от ${minUsd(a)} $` : `от ${sum(minSum(a))}`);
 
@@ -21,7 +21,7 @@ export function AromaCard({ a }: { a: AromaWithImages }) {
       <span className="relative mx-auto flex aspect-[4/5] w-full items-end justify-center overflow-hidden rounded-t-[999px] rounded-b-2xl bg-card/75 px-6 pb-6 pt-10 ring-1 ring-ink/[0.06] backdrop-blur-[2px] transition-shadow duration-500 group-hover:shadow-[0_18px_40px_-24px_rgba(90,60,25,0.5)] group-hover:ring-gold/40">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={`${BASE}/models/${a.slug}-front.webp`}
+          src={photoSrc(a.slug)}
           alt=""
           loading="lazy"
           decoding="async"
