@@ -41,6 +41,7 @@ export const FAMILIES: Family[] = [
     items: byNotes(["pepper", "pinkPepper", "cinnamon", "cardamom", "ginger", "saffron", "nutmeg", "spices", "timut", "chili", "cumin", "pimento", "starAnise", "anise"]),
   },
   { id: "musk", title: "Мускусные", notes: "Мускус, амбретта, кашемир", img: "/families/musk.webp", items: byNotes(["musk", "whiteMusk", "ambrette", "cashmeran"]) },
+  { id: "powdery", title: "Пудровые", notes: "Ирис, фиалка, мимоза", img: "/families/powdery.webp", items: byNotes(["iris", "orris", "violet", "heliotrope", "aldehydes", "mimosa"]) },
   {
     id: "leather",
     title: "Кожа и уд",

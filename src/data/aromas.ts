@@ -183,7 +183,7 @@ const list: Aroma[] = [
     name: "Vanilla Skin",
     price: 165_000,
     variants: ml(165_000, 330_000),
-    bottle: "Флакон под заказ — 210 $",
+    bottle: "Флакон — 210 $",
     description: {
       ru: "Кремовая ваниль и мягкое дерево — тёплый уютный аромат, словно объятие.",
       uz: "Qaymoqli vanil va yumshoq yog‘och — quchoqdek iliq va qulay atir.",

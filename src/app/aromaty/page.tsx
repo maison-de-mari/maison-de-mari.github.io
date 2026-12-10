@@ -3,7 +3,7 @@ import { PerfumeShelf } from "@/components/ui/perfume-shelf";
 
 export const metadata: Metadata = {
   title: "Все ароматы — Maison De Mari",
-  description: "Полки бутика по настроениям: цветочные, гурманские, древесные и свежие ароматы. Распив 5 и 10 мл и флаконы под заказ.",
+  description: "Полки бутика по настроениям: цветочные, гурманские, древесные и свежие ароматы. Распив 5 и 10 мл и полные флаконы.",
   openGraph: {
     title: "Все ароматы — Maison De Mari",
     description: "Полки бутика по настроениям: цветочные, гурманские, древесные и свежие ароматы.",

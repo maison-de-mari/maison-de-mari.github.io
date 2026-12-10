@@ -30,7 +30,7 @@ const ringSrc = (slug: string, view: "front" | "back" | "side" = "front") => `${
 
 const num = (i: number) => String(i + 1).padStart(2, "0");
 const priceFrom = (a: AromaWithImages) =>
-  a.ask ? "цена по запросу" : a.usd ? `от ${minUsd(a)} $ · под заказ` : `от ${sum(minSum(a))}`;
+  a.ask ? "цена по запросу" : a.usd ? `от ${minUsd(a)} $` : `от ${sum(minSum(a))}`;
 const notes = (list: Note[]) => list.map((n) => NOTE[n][0]).join(" · ");
 
 export function PerfumeCarousel({
@@ -277,8 +277,8 @@ export function PerfumeCarousel({
             <Arrow dir={1} onClick={() => ring.current?.turn(1)} />
           </div>
         </div>
-        <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.24em] text-soft">
-          {inside ? "Прокручивайте — витрина вокруг вас" : "Потяните витрину · нажмите на флакон"}
+        <p className="mt-3 text-balance text-[10.5px] font-medium uppercase tracking-[0.14em] text-soft sm:text-[11px] sm:tracking-[0.24em]">
+          {inside ? "Прокручивайте — витрина вокруг вас" : "Покрутите витрину — ваш аромат где-то здесь"}
         </p>
       </motion.div>
 
@@ -492,7 +492,7 @@ function Card({ aroma: a, index, onClose, reduce }: { aroma: AromaWithImages; in
           {(a.usd || a.ask) && (
             <motion.div variants={rise} className="order-4 mt-6 flex flex-wrap items-end justify-between gap-4 lg:order-none">
               <div>
-                <span className="block text-[10px] font-medium uppercase tracking-[0.26em] text-soft">{a.usd ? "Флакон под заказ" : "Распив и флакон"}</span>
+                <span className="block text-[10px] font-medium uppercase tracking-[0.26em] text-soft">{a.usd ? "Полный флакон" : "Распив и флакон"}</span>
                 <span className="mt-1 block font-serif text-[1.7rem] leading-tight tabular-nums">
                   {a.usd ? a.usd.map((u) => `${u.label} — ${u.usd} $`).join(" · ") : "Цена по запросу"}
                 </span>
@@ -510,7 +510,7 @@ function Card({ aroma: a, index, onClose, reduce }: { aroma: AromaWithImages; in
                 <rect x="6" y="8.5" width="12" height="13" rx="2.5" />
               </svg>
               <span>
-                Полный флакон под заказ: <span className="text-ink/90">{a.bottle}</span> ·{" "}
+                Полный флакон: <span className="text-ink/90">{a.bottle}</span> ·{" "}
                 <a href={TG} target="_blank" rel="noopener" className={tgLink}>
                   уточнить в Telegram
                 </a>

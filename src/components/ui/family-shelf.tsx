@@ -23,7 +23,7 @@ const plural = (n: number) => {
   if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return "аромата";
   return "ароматов";
 };
-const priceFrom = (a: AromaWithImages) => (a.ask ? "цена по запросу" : a.usd ? `от ${minUsd(a)} $ · под заказ` : `от ${sum(minSum(a))}`);
+const priceFrom = (a: AromaWithImages) => (a.ask ? "цена по запросу" : a.usd ? `от ${minUsd(a)} $` : `от ${sum(minSum(a))}`);
 
 export function FamilyShelf() {
   const [sel, setSel] = useState(FAMILIES[0].id);

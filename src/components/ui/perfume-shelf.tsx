@@ -432,7 +432,7 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
           ["Когда носить", <p key="w">{d.wear.ru}</p>],
         ] as [string, React.ReactNode][])
       : []),
-    ["Как заказать", <p key="o">Распив оформляется через корзину; полный флакон — под заказ в Telegram. Доставка по Ташкенту.</p>],
+    ["Как заказать", <p key="o">Распив оформляется через корзину; полный флакон — через Telegram. Доставка по Ташкенту.</p>],
   ];
 
   return (
@@ -583,7 +583,7 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
             </>
           ) : (
             <motion.div variants={pageItem} className="mt-9">
-              <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-soft">{a.ask ? "Распив и флакон" : "Флакон под заказ"}</p>
+              <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-soft">{a.ask ? "Распив и флакон" : "Полный флакон"}</p>
               <p className="mt-1 font-serif text-[28px] tabular-nums">{a.ask ? "Цена по запросу" : a.usd?.map((u) => `${u.label} — ${u.usd} $`).join(" · ")}</p>
               <a
                 href={TG}
@@ -598,7 +598,7 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
           )}
           {a.bottle && (
             <motion.p variants={pageItem} className="mt-5 font-serif text-[15px] italic text-soft">
-              Полный флакон под заказ — <span className="not-italic text-ink/85">{a.bottle}</span>
+              Полный флакон — <span className="not-italic text-ink/85">{a.bottle}</span>
             </motion.p>
           )}
 

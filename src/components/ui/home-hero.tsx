@@ -28,7 +28,7 @@ export function HomeHero({ count, brands }: { count: number; brands: number }) {
           Любовь нельзя увидеть — её можно только почувствовать. <em className="text-gold">Как аромат.</em>
         </motion.h1>
         <motion.p {...rise(2)} className="mx-auto mt-7 max-w-[34rem] text-[17px] leading-relaxed text-soft lg:mx-0">
-          Распив 5 и 10 мл и флаконы под заказ: Louis Vuitton, Creed, Tom Ford, Maison Francis Kurkdjian, Orto Parisi и другие. Заказы — в Telegram.
+          Распив 5 и 10 мл и полные флаконы: Louis Vuitton, Creed, Tom Ford, Maison Francis Kurkdjian, Orto Parisi и другие. Заказы — в Telegram.
         </motion.p>
 
         <motion.div {...rise(3)} className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
