@@ -48,6 +48,8 @@ const BG = new THREE.Color("#f5f1ea");
 const FOV = 30;
 /** скорость вращения стола в покое, рад/с (≈ 80 с на оборот) */
 const AUTO = 0.08;
+/** в арке на главной — чуть живее (≈ 60 с на оборот) и сразу с загрузки */
+const HERO_AUTO = 0.1;
 
 export class GlassRing {
   private renderer: THREE.WebGLRenderer;
@@ -241,6 +243,10 @@ export class GlassRing {
       if (--pending === 0) {
         this.ev.onReady();
         if (this.introT < 0) this.introT = this.hero ? 20 : 0;
+        if (this.hero && this.alive) {
+          this.idleT = 3;
+          this.autoW = HERO_AUTO;
+        }
         // вазы с цветами (3D-модель, 1.7 МБ) — после флаконов, чтобы не задерживать витрину
         this.room.loadUrns(`${this.root}/room/urn.glb`, wake);
       }
@@ -782,10 +788,12 @@ export class GlassRing {
     // стол-карусель: в покое витрина сама медленно вращается; трогают, наводят на флакон, открыт флакон
     // или камера внутри — плавно останавливается, после 2.5 с покоя снова трогается
     const idle =
-      this.alive && this.sel === null && pu < 0.002 && !this.down && this.target === null && this.vel === 0 && this.hover === null && this.introT > 4;
+      this.alive && this.sel === null && pu < 0.002 && !this.down && this.target === null && this.vel === 0 && (this.hover === null || this.hero) && this.introT > 4;
     this.idleT = idle ? this.idleT + dt : 0;
-    const go = this.idleT > 2.5;
-    this.autoW += ((go ? AUTO : 0) - this.autoW) * damp(go ? 0.9 : 4);
+    // в арке на главной стол крутится всегда (наведение не останавливает), после касания — снова через секунду
+    const go = this.idleT > (this.hero ? 1 : 2.5);
+    const speed = this.hero ? HERO_AUTO : AUTO;
+    this.autoW += ((go ? speed : 0) - this.autoW) * damp(go ? 0.9 : 4);
     if (this.autoW < 1e-4) this.autoW = 0;
     else this.ring += this.autoW * dt;
     this.living.spinTo(this.ring);
