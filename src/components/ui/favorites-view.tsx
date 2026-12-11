@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { getAroma, type AromaWithImages } from "@/data/aromas";
+import { useLiveMap, type LiveAroma } from "@/lib/live";
 import { favorites, useFavorites } from "@/lib/saved";
 import { AromaCard, plural } from "./aroma-card";
 import { HeartIcon } from "./site-nav";
@@ -20,7 +20,8 @@ export function FavoritesView() {
   const slugs = useFavorites();
   // до гидрации список не знаем (он в браузере) — не мигаем «пусто»
   const client = useSyncExternalStore(noop, () => true, () => false);
-  const list = slugs.map(getAroma).filter((a): a is AromaWithImages => !!a);
+  const live = useLiveMap();
+  const list = slugs.map((s) => live.get(s)).filter((a): a is LiveAroma => !!a);
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8">

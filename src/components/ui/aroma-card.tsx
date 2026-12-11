@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { minSum, minUsd, type AromaWithImages } from "@/data/aromas";
 import { sum } from "@/lib/cart";
 import { hoverSrc, photoSrc } from "@/data/photos";
 import { FavHeart } from "./fav-heart";
+import { useLiveAroma, type LiveAroma } from "@/lib/live";
 
 /**
  * Карточка аромата в сетках (семейства, поиск, избранное): фото флакона в арке, бренд, название, цена — ведёт на страницу аромата.
@@ -20,15 +23,20 @@ export const plural = (n: number) => {
   return "ароматов";
 };
 
-export function AromaCard({ a }: { a: AromaWithImages }) {
-  const mood = hoverSrc(a.slug);
+/** ссылка на аромат: у ароматов из кода — своя страница, у новых из админки — общая страница /aromat/?s=… */
+export const aromaHref = (a: LiveAroma) => (a.extra ? `/aromat/?s=${encodeURIComponent(a.slug)}` : `/aromaty/${a.slug}/`);
+
+export function AromaCard({ a: base }: { a: LiveAroma }) {
+  // цены и наличие — с правками из админки
+  const a = useLiveAroma(base);
+  const mood = a.extra ? null : hoverSrc(a.slug);
   return (
     <div className="group @container relative text-center">
-      <Link href={`/aromaty/${a.slug}/`} className="block focus-visible:outline-none">
+      <Link href={aromaHref(a)} className="block focus-visible:outline-none">
         <span className="relative mx-auto flex aspect-[4/5] w-full items-end justify-center overflow-hidden rounded-t-[999px] rounded-b-2xl bg-card/75 px-6 pb-6 pt-10 ring-1 ring-ink/[0.06] backdrop-blur-[2px] transition-shadow duration-500 group-hover:shadow-[0_18px_40px_-24px_rgba(90,60,25,0.5)] group-hover:ring-gold/40 group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-gold">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={photoSrc(a.slug)}
+            src={a.photo ?? photoSrc(a.slug)}
             alt=""
             loading="lazy"
             decoding="async"
@@ -47,7 +55,7 @@ export function AromaCard({ a }: { a: AromaWithImages }) {
         </span>
         <span className="mt-4 block text-[10px] font-medium uppercase tracking-[0.26em] text-gold">{a.brand}</span>
         <span className="mt-1 block font-serif text-[19px] leading-snug">{a.name}</span>
-        <span className="mt-1 block text-[13px] text-soft">{priceFrom(a)}</span>
+        <span className="mt-1 block text-[13px] text-soft">{a.soldOut ? "нет в наличии" : priceFrom(a)}</span>
       </Link>
       <FavHeart slug={a.slug} name={`${a.brand} ${a.name}`} className="absolute right-2.5 top-[calc(125cqw-3.5rem)]" />
     </div>

@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { countOf, useCart } from "@/lib/cart";
 import { seenNews, useFavorites, useSeenNews } from "@/lib/saved";
-import { news } from "@/data/news";
+import { news as baseNews, type News } from "@/data/news";
+import { useLiveNews } from "@/lib/live";
 
 /**
  * Шапка сайта — закреплена сверху: слева логотип, рядом разделы, справа круглые кнопки:
@@ -55,6 +56,8 @@ export function SiteNav() {
     return () => window.removeEventListener("keydown", esc);
   }, [open]);
 
+  // в админке — своя шапка
+  if (path.startsWith("/admin")) return null;
   const solid = scrolled || open;
 
   return (
@@ -234,6 +237,15 @@ function FavButton({ active }: { active: boolean }) {
 
 /** уведомления: колокольчик, непрочитанные — число; по нажатию — панель с новостями и новинками */
 function Bell({ path }: { path: string }) {
+  // уведомления из админки (акции, новости) — сверху, дальше новинки из кода
+  const remote = useLiveNews();
+  const news: News[] = useMemo(
+    () => [
+      ...remote.map((x) => ({ id: `db-${x.id}`, tag: x.tag, title: x.title, text: x.text, img: x.img ?? undefined, href: x.href || "/" })),
+      ...baseNews,
+    ],
+    [remote],
+  );
   const seen = useSeenNews();
   const unread = news.filter((x) => !seen.includes(x.id)).length;
   const [open, setOpen] = useState(false);

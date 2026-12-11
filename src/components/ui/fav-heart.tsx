@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { favorites, useFavorites } from "@/lib/saved";
+import { track } from "@/lib/live";
 import { HeartIcon } from "./site-nav";
 
 /** Сердце «в избранное» — на карточке аромата и в окне аромата. Отложенные ароматы — на странице /izbrannoe */
@@ -13,6 +14,7 @@ export function FavHeart({ slug, name, className = "" }: { slug: string; name: s
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (!on) track("fav", slug);
         favorites.toggle(slug);
       }}
       whileTap={{ scale: 0.86 }}

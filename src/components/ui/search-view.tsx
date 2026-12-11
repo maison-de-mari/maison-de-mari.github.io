@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { aromas, type AromaWithImages } from "@/data/aromas";
+import { track, useAllAromas, type LiveAroma } from "@/lib/live";
 import { DETAILS, NOTE } from "@/data/notes";
 import { AromaCard, plural } from "./aroma-card";
 
@@ -24,9 +24,9 @@ const norm = (s: string) =>
     .replace(/ё/g, "е")
     .replace(/[’'`&,.—–-]/g, " ");
 
-type Row = { a: AromaWithImages; head: string; body: string };
+type Row = { a: LiveAroma; head: string; body: string };
 
-const ROWS: Row[] = aromas.map((a) => {
+const toRow = (a: LiveAroma): Row => {
   const d = DETAILS[a.slug];
   const notes = d ? [...d.top, ...d.heart, ...d.base].map((n) => NOTE[n][0]).join(" ") : "";
   return {
@@ -34,7 +34,7 @@ const ROWS: Row[] = aromas.map((a) => {
     head: norm(`${a.brand} ${a.name}`),
     body: norm(`${d?.family.ru ?? ""} ${notes} ${a.description.ru}`),
   };
-});
+};
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean);
 
@@ -78,15 +78,25 @@ export function SearchView() {
     return () => window.clearTimeout(t);
   }, [q]);
 
+  // все ароматы: из кода и новые из админки
+  const all = useAllAromas();
+  const rows = useMemo(() => all.map(toRow), [all]);
   const dq = useDeferredValue(q);
+  // что ищут — в аналитику (после паузы в наборе)
+  useEffect(() => {
+    const t = dq.trim();
+    if (t.length < 2) return;
+    const id = window.setTimeout(() => track("search", t.toLowerCase()), 1500);
+    return () => window.clearTimeout(id);
+  }, [dq]);
   const found = useMemo(() => {
     const qw = words(norm(dq));
     if (!qw.length) return null;
-    return ROWS.map((r) => ({ r, s: score(r, qw) }))
+    return rows.map((r) => ({ r, s: score(r, qw) }))
       .filter((x) => x.s > 0)
       .sort((x, y) => y.s - x.s || x.r.a.brand.localeCompare(y.r.a.brand, "en"))
       .map((x) => x.r.a);
-  }, [dq]);
+  }, [dq, rows]);
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
@@ -201,7 +211,9 @@ export function SearchView() {
 
 /** пока ничего не ввели — новинки бутика */
 function Popular() {
-  const list = useMemo(() => [...aromas].sort((a, b) => b.post - a.post).slice(0, 10), []);
+  const all = useAllAromas();
+  // новые из админки — первыми, дальше последние по посту в Telegram
+  const list = useMemo(() => [...all].sort((a, b) => Number(!!b.extra) - Number(!!a.extra) || b.post - a.post).slice(0, 10), [all]);
   return (
     <>
       <div className="flex items-baseline justify-between gap-4">

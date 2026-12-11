@@ -20,6 +20,7 @@ import { DETAILS, NOTE, type Note } from "@/data/notes";
 import { MOODS, MOOD_OF, MOOD_TITLE } from "@/data/moods";
 import { cart, cartPanel, sum, useCart } from "@/lib/cart";
 import { FavHeart } from "./fav-heart";
+import { track, useLiveAroma, useLiveMap, type LiveAroma } from "@/lib/live";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -92,6 +93,12 @@ function smooth(e0: number, e1: number, x: number) {
 /** initial — аромат, открытый сразу (страница /aromaty/<slug>: ссылка, которой поделились) */
 export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWithImages[]; initial?: string | null }) {
   const root = useRef<HTMLElement>(null);
+  // цены и наличие с правками из админки
+  const live = useLiveMap();
+  const price = (a: AromaWithImages) => {
+    const l: LiveAroma = live.get(a.slug) ?? a;
+    return l.soldOut ? "нет в наличии" : priceFrom(l);
+  };
 
   // полки появляются при прокрутке: флаконы поднимаются волной, подписи проявляются, по стеклу бежит блик;
   // ряды чуть отстают от страницы (параллакс) — появляется глубина
@@ -178,7 +185,7 @@ export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWit
                               layoutId={`shelf-${a.slug}`}
                               type="button"
                               onClick={() => setOpenId(a.slug)}
-                              aria-label={`${a.brand} ${a.name}, ${priceFrom(a)}`}
+                              aria-label={`${a.brand} ${a.name}, ${price(a)}`}
                               transition={SPRING}
                               whileHover={{ y: -6 }}
                               className="relative aspect-[2/3] w-full max-w-[170px] cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-gold"
@@ -218,7 +225,7 @@ export function PerfumeShelf({ items = ALL, initial = null }: { items?: AromaWit
                         <div key={a.slug} data-shelf-label className="min-w-0 text-center">
                           <div className="line-clamp-2 text-[10px] font-medium uppercase leading-snug tracking-[0.14em] text-gold sm:truncate sm:text-[11px] sm:tracking-[0.2em]">{a.brand}</div>
                           <div className="mt-1 line-clamp-2 font-serif text-[16px] leading-tight sm:line-clamp-1 sm:text-[19px]">{a.name}</div>
-                          <div className="mt-0.5 text-[12px] text-soft tabular-nums sm:text-[13px]">{priceFrom(a)}</div>
+                          <div className="mt-0.5 text-[12px] text-soft tabular-nums sm:text-[13px]">{price(a)}</div>
                         </div>
                       ))}
                     </div>
@@ -361,8 +368,11 @@ function ShareButton({ a }: { a: AromaWithImages }) {
   );
 }
 
-function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) {
+function AromaPage({ a: base, onClose }: { a: AromaWithImages; onClose: () => void }) {
+  // цены и наличие — с правками из админки
+  const a = useLiveAroma(base);
   const reduce = useReducedMotion();
+  useEffect(() => track("view", base.slug), [base.slug]);
   const spin = useMotionValue(0);
   const d = DETAILS[a.slug];
   const variants = a.usd ? [] : (a.variants ?? [{ label: "10 ml", price: a.price }]);
@@ -413,7 +423,9 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
   const add = () => {
     if (!variant) return;
     if (inCart) return cartPanel.open();
+    if (a.soldOut) return;
     cart.add({ slug: a.slug, label: variant.label, price: variant.price }, qty);
+    track("cart", a.slug);
   };
 
   const sections: [string, React.ReactNode][] = [
@@ -579,6 +591,16 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
                     <Plus className="size-4" strokeWidth={1.4} />
                   </button>
                 </div>
+                {a.soldOut && !inCart ? (
+                  <a
+                    href={TG}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex h-[52px] flex-1 items-center justify-center rounded-full text-[11px] font-medium uppercase tracking-[0.24em] text-soft ring-1 ring-ink/15 transition-colors hover:text-ink"
+                  >
+                    Нет в наличии · спросить
+                  </a>
+                ) : (
                 <button
                   type="button"
                   onClick={add}
@@ -592,6 +614,7 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
                     {inCart ? "В корзине · открыть" : `В корзину · ${sum(variant.price * qty)}`}
                   </span>
                 </button>
+                )}
               </motion.div>
             </>
           ) : (

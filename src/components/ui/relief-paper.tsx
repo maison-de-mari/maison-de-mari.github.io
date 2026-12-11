@@ -194,6 +194,6 @@ export default ReliefPaper;
 /** фон сайта: на 3D-витрине гипса нет — там свой зал с мрамором; на остальных страницах — рельеф */
 export function SiteRelief() {
   const path = usePathname();
-  if (path?.startsWith("/vitrina")) return null;
+  if (path?.startsWith("/vitrina") || path?.startsWith("/admin")) return null;
   return <ReliefPaper className="fixed inset-0 -z-10" />;
 }

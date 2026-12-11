@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { aromas } from "@/data/aromas";
 import { cart, cartPanel, countOf, sum, totalOf, useCart, useCartOpen, type CartItem } from "@/lib/cart";
+import { orderCode, submitOrder } from "@/lib/live";
 
 /**
  * Корзина — панель справа (на телефоне во весь экран). Три шага:
@@ -32,13 +33,13 @@ export const plural = (n: number, one: string, few: string, many: string) => {
 type Form = { name: string; phone: string; address: string; note: string };
 const EMPTY_FORM: Form = { name: "", phone: "+998 ", address: "", note: "" };
 
-function orderText(list: CartItem[], f: Form) {
+function orderText(list: CartItem[], f: Form, code: string) {
   const lines = list.map((i, n) => {
     const a = BY_SLUG.get(i.slug);
-    return `${n + 1}. ${a ? `${a.brand} — ${a.name}` : i.slug}, распив ${i.label} × ${i.qty} = ${sum(i.price * i.qty)}`;
+    return `${n + 1}. ${a ? `${a.brand} — ${a.name}` : (i.name ?? i.slug)}, распив ${i.label} × ${i.qty} = ${sum(i.price * i.qty)}`;
   });
   return [
-    "Заказ с сайта Maison De Mari",
+    `Заказ с сайта Maison De Mari · ${code}`,
     "",
     ...lines,
     "",
@@ -239,13 +240,13 @@ export function Row({ item: i }: { item: CartItem }) {
     >
       <div className="grid h-24 w-16 shrink-0 place-items-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photoSrc(i.slug)} alt="" loading="lazy" className="max-h-full max-w-full object-contain drop-shadow-[0_10px_12px_rgba(40,25,10,.18)]" />
+        <img src={i.img ?? photoSrc(i.slug)} alt="" loading="lazy" className="max-h-full max-w-full object-contain drop-shadow-[0_10px_12px_rgba(40,25,10,.18)]" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="truncate text-[10px] font-medium uppercase tracking-[0.24em] text-gold">{a?.brand}</p>
-            <p className="mt-1 font-serif text-[1.1rem] leading-tight">{a?.name ?? i.slug}</p>
+            <p className="mt-1 font-serif text-[1.1rem] leading-tight">{a?.name ?? i.name ?? i.slug}</p>
             <p className="mt-1 text-[13px] text-soft">Распив · {i.label}</p>
           </div>
           <button
@@ -310,7 +311,21 @@ export function FormStep({ items, onDone }: { items: CartItem[]; onDone: () => v
     } catch {
       /* не запомним — не страшно */
     }
-    const text = orderText(items, f);
+    // номер заказа — в сообщении и в базе (админка → Заказы), по нему менеджер находит заказ
+    const code = orderCode();
+    const text = orderText(items, f, code);
+    void submitOrder({
+      code,
+      name: f.name.trim(),
+      phone: f.phone.trim(),
+      address: f.address.trim(),
+      comment: f.note.trim(),
+      items: items.map((i) => {
+        const a = BY_SLUG.get(i.slug);
+        return { slug: i.slug, name: a ? `${a.brand} — ${a.name}` : (i.name ?? i.slug), label: i.label, qty: i.qty, price: i.price };
+      }),
+      total: totalOf(items),
+    });
     navigator.clipboard?.writeText(text).catch(() => {});
     window.open(`https://t.me/${TG_USER}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
     window.sessionStorage.setItem("mdm-last-order", text);

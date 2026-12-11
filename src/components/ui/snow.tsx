@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+
 import { isCovered, onCovered } from "@/lib/cover";
 import { useEffect, useRef } from "react";
 import { quality } from "@/lib/quality";
@@ -72,7 +74,14 @@ function flakeSprite(size: number, blur: number, seed: number, shade: number) {
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** в админке снега нет */
 export function Snow() {
+  const path = usePathname();
+  if (path?.startsWith("/admin")) return null;
+  return <SnowLayers />;
+}
+
+function SnowLayers() {
   const backRef = useRef<HTMLCanvasElement>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
 

@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 /** Корзина распива: позиция = аромат + объём + количество. Хранится в localStorage этого браузера. */
-export type CartItem = { slug: string; label: string; price: number; qty: number };
+/** name и img — у новых ароматов из админки (их нет в коде сайта) */
+export type CartItem = { slug: string; label: string; price: number; qty: number; name?: string; img?: string };
 
 const KEY = "mdm-cart";
 const MAX = 9; // больше 9 одинаковых распивов — уже разговор с менеджером

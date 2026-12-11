@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { aromas as ALL, minSum, minUsd, type AromaWithImages } from "@/data/aromas";
+import { track, useLiveAroma, useLiveMap, type LiveAroma } from "@/lib/live";
 import { DETAILS, NOTE, type Note } from "@/data/notes";
 import { cart, sum, useCart } from "@/lib/cart";
 import { GlassRing, type RingSpec } from "./glass-showcase/glass-ring";
@@ -44,6 +45,11 @@ export function PerfumeCarousel({
   children?: React.ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const live = useLiveMap();
+  const price = (a: AromaWithImages) => {
+    const l: LiveAroma = live.get(a.slug) ?? a;
+    return l.soldOut ? "нет в наличии" : priceFrom(l);
+  };
   const stage = useRef<HTMLElement>(null);
   const topText = useRef<HTMLDivElement>(null);
   const bottomText = useRef<HTMLDivElement>(null);
@@ -240,7 +246,7 @@ export function PerfumeCarousel({
             type="button"
             onClick={() => pick(front)}
             className="group min-h-11 min-w-0 flex-1 rounded-lg px-2 py-1 text-center"
-            aria-label={`${f.brand} ${f.name}, ${priceFrom(f)} — открыть`}
+            aria-label={`${f.brand} ${f.name}, ${price(f)} — открыть`}
           >
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
@@ -261,7 +267,7 @@ export function PerfumeCarousel({
                   inkTime={2.4}
                   className="mt-1 block truncate font-serif text-[clamp(1.95rem,3.7vw,2.75rem)] font-normal leading-tight text-[#0d0b09] transition-colors group-hover:text-gold dark:text-ink"
                 />
-                <span className="mt-1 block text-sm text-soft">{priceFrom(f)}</span>
+                <span className="mt-1 block text-sm text-soft">{price(f)}</span>
               </motion.span>
             </AnimatePresence>
           </button>
@@ -315,7 +321,7 @@ export function PerfumeCarousel({
         {items.map((a, i) => (
           <li key={a.slug}>
             <button type="button" onClick={() => pick(i)}>
-              {a.brand} {a.name}, {priceFrom(a)}
+              {a.brand} {a.name}, {price(a)}
             </button>
           </li>
         ))}
@@ -348,7 +354,10 @@ const rise: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
 };
 
-function Card({ aroma: a, index, onClose, reduce }: { aroma: AromaWithImages; index: number; onClose: () => void; reduce: boolean }) {
+function Card({ aroma, index, onClose, reduce }: { aroma: AromaWithImages; index: number; onClose: () => void; reduce: boolean }) {
+  // цены и наличие — с правками из админки
+  const a = useLiveAroma(aroma);
+  useEffect(() => track("view", aroma.slug), [aroma.slug]);
   const d = DETAILS[a.slug];
   const variants = a.usd || a.ask ? [] : (a.variants ?? [{ label: "10 ml", price: a.price }]);
   const [v, setV] = useState(0);
@@ -472,11 +481,25 @@ function Card({ aroma: a, index, onClose, reduce }: { aroma: AromaWithImages; in
                   <span className="block text-[10px] font-medium uppercase tracking-[0.26em] text-soft">Распив · {variant.label}</span>
                   <span className="mt-1 block font-serif text-[2rem] leading-none tabular-nums">{sum(variant.price)}</span>
                 </div>
-                <SprayButton
-                  inCart={inCart}
-                  image={ringSrc(a.slug)}
-                  onToggle={() => cart.toggle({ slug: a.slug, label: variant.label, price: variant.price })}
-                />
+                {a.soldOut && !inCart ? (
+                  <a
+                    href="https://t.me/Maisondemari"
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex h-12 items-center rounded-full px-6 text-[11px] font-medium uppercase tracking-[0.24em] text-soft ring-1 ring-ink/15 transition-colors hover:text-ink"
+                  >
+                    Нет в наличии · спросить
+                  </a>
+                ) : (
+                  <SprayButton
+                    inCart={inCart}
+                    image={ringSrc(a.slug)}
+                    onToggle={() => {
+                      if (!inCart) track("cart", a.slug);
+                      cart.toggle({ slug: a.slug, label: variant.label, price: variant.price });
+                    }}
+                  />
+                )}
               </motion.div>
             </>
           )}
