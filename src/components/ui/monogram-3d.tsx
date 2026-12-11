@@ -150,6 +150,10 @@ export function Monogram3D({ className = "" }: { className?: string }) {
     let raf = 0;
     let t0 = performance.now();
     let shown = reduce;
+    // вращение рукой (палец или мышь): пока держишь — 1:1, отпустил — докручивается и встаёт лицом
+    let spin = 0;
+    let spinAim = 0;
+    let drag: { x: number; spin: number; last: number; t: number; v: number } | null = null;
 
     const resize = () => {
       const w = el.clientWidth;
@@ -175,7 +179,9 @@ export function Monogram3D({ className = "" }: { className?: string }) {
       cur.x += (aim.x - cur.x) * k;
       cur.y += (aim.y - cur.y) * k;
       const sway = reduce ? 0 : Math.sin(time * 0.35) * 0.07;
-      root.rotation.set(cur.y * 0.1, cur.x * 0.32 + sway, 0);
+      // за пальцем — почти сразу, после отпускания — мягко, как тяжёлая латунь
+      spin += (spinAim - spin) * (drag ? 0.5 : 0.07);
+      root.rotation.set(cur.y * 0.1, cur.x * 0.32 + sway + spin, 0);
       letters.forEach((g, i) => {
         const r = state.rise[i];
         const e = r;
@@ -184,7 +190,7 @@ export function Monogram3D({ className = "" }: { className?: string }) {
         g.visible = r > 0.001;
       });
       renderer.render(scene, camera);
-      if (!reduce) raf = requestAnimationFrame(frame);
+      if (!reduce || drag || Math.abs(spinAim - spin) > 1e-3) raf = requestAnimationFrame(frame);
     };
     function draw() {
       if (!raf) raf = requestAnimationFrame(frame);
@@ -219,6 +225,37 @@ export function Monogram3D({ className = "" }: { className?: string }) {
       aim.y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / r.height));
     };
     if (mouse && !reduce) window.addEventListener("pointermove", onPointer, { passive: true });
+
+    const TURN = Math.PI * 2;
+    const onDown = (e: PointerEvent) => {
+      if (e.button > 0) return;
+      el.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, spin: spinAim, last: e.clientX, t: e.timeStamp, v: 0 };
+      el.style.cursor = "grabbing";
+      draw();
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!drag) return;
+      // полный оборот — примерно на ширину монограммы
+      spinAim = drag.spin + ((e.clientX - drag.x) / el.clientWidth) * TURN;
+      const dt = e.timeStamp - drag.t;
+      if (dt > 0) drag.v = drag.v * 0.6 + (((e.clientX - drag.last) / el.clientWidth) * TURN * 1000 * 0.4) / dt;
+      drag.last = e.clientX;
+      drag.t = e.timeStamp;
+      draw();
+    };
+    const onUp = () => {
+      if (!drag) return;
+      // бросок с разгона докручивает дальше, но встаёт всегда лицом
+      spinAim = Math.round((spinAim + drag.v * 0.35) / TURN) * TURN;
+      drag = null;
+      el.style.cursor = "";
+      draw();
+    };
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
     const offTheme = onTheme(() => {
       themeK();
       draw();
@@ -238,6 +275,10 @@ export function Monogram3D({ className = "" }: { className?: string }) {
       offCover();
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pointermove", onPointer);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
       gsap.killTweensOf(state.rise);
       geos.forEach((g) => g.dispose());
       sh.geometry.dispose();
@@ -256,7 +297,7 @@ export function Monogram3D({ className = "" }: { className?: string }) {
   return (
     <div className={`overflow-x-clip px-4 pb-12 pt-10 sm:pb-16 ${className}`}>
       <p className="sr-only">Maison De Mari</p>
-      <div ref={ref} aria-hidden className="relative mx-auto aspect-[2.5/1] w-full max-w-[980px]" />
+      <div ref={ref} aria-hidden className="relative mx-auto aspect-[2.5/1] w-full max-w-[980px] cursor-grab touch-pan-y select-none" />
       {/* золотая надпись под монограммой: по ней изредка пробегает блик */}
       <p
         aria-hidden
