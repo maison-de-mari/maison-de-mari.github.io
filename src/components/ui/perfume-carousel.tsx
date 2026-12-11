@@ -224,7 +224,7 @@ export function PerfumeCarousel({
           aria-hidden
           src={`${BASE}/vitrina/title.webp`}
           srcSet={`${BASE}/vitrina/title-1200.webp 1200w, ${BASE}/vitrina/title.webp 2400w`}
-          sizes="(min-width: 640px) min(64vw, 60rem), 92vw"
+          sizes="(min-width: 640px) min(44vw, 40rem), 80vw"
           width={2400}
           height={512}
           alt=""
@@ -233,7 +233,7 @@ export function PerfumeCarousel({
           initial={reduce ? false : { opacity: 0, y: 14, scale: 0.97, filter: "blur(6px)" }}
           animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
           transition={{ duration: 1.2, ease: EASE, delay: 0.2 }}
-          className="mx-auto h-auto w-[92vw] drop-shadow-[0_10px_14px_rgba(40,32,24,0.22)] sm:w-[min(64vw,60rem)]"
+          className="mx-auto h-auto w-[80vw] drop-shadow-[0_8px_12px_rgba(40,32,24,0.2)] sm:w-[min(44vw,40rem)]"
         />
       </motion.div>
 
