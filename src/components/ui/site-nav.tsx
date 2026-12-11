@@ -23,12 +23,8 @@ const SECTIONS: { href: string; label: string; match: (p: string) => boolean }[]
   { href: "/aromaty/", label: "Ароматы", match: (p) => p.startsWith("/aromaty") },
 ];
 
-/** в меню телефона — ещё избранное и корзина (сердечка в строке на узком экране нет) */
-const MOBILE_EXTRA: typeof SECTIONS = [
-  { href: "/izbrannoe/", label: "Избранное", match: (p) => p.startsWith("/izbrannoe") },
-  { href: "/korzina/", label: "Корзина", match: (p) => p.startsWith("/korzina") },
-  { href: "/admin/", label: "Админка", match: (p) => p.startsWith("/admin") },
-];
+/** в меню телефона — ещё вход в админку (поиск, избранное и корзина там — в нижней панели, mobile-tabbar.tsx) */
+const MOBILE_EXTRA: typeof SECTIONS = [{ href: "/admin/", label: "Админка", match: (p) => p.startsWith("/admin") }];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -98,14 +94,14 @@ export function SiteNav() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <RoundLink href="/poisk/" label="Поиск" active={path.startsWith("/poisk")}>
+          <RoundLink href="/poisk/" label="Поиск" active={path.startsWith("/poisk")} className="max-md:hidden">
             <SearchIcon />
           </RoundLink>
           <Bell path={path} />
           <FavButton active={path.startsWith("/izbrannoe")} />
           <CartButton active={path.startsWith("/korzina")} />
-          {/* вход в админку; на узком телефоне — в меню */}
-          <RoundLink href="/admin/" label="Админка" className="max-[479px]:hidden">
+          {/* вход в админку; на телефоне — в меню */}
+          <RoundLink href="/admin/" label="Админка" className="max-md:hidden">
             <svg aria-hidden viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <rect x="5" y="11" width="14" height="9" rx="2" />
               <path d="M8 11V8a4 4 0 0 1 8 0v3" />
@@ -221,7 +217,7 @@ function Badge({ n }: { n: number }) {
 function CartButton({ active }: { active: boolean }) {
   const n = countOf(useCart());
   return (
-    <motion.span key={n} initial={false} animate={n ? { y: [0, -4, 1, 0] } : undefined} transition={{ duration: 0.6, ease: [0.3, 1.6, 0.5, 1] }} className="block">
+    <motion.span key={n} initial={false} animate={n ? { y: [0, -4, 1, 0] } : undefined} transition={{ duration: 0.6, ease: [0.3, 1.6, 0.5, 1] }} className="block max-md:hidden">
       <RoundLink href="/korzina/" label={`Корзина: ${n}`} active={active}>
         <svg aria-hidden viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 8h12l-1 12H7L6 8Z" />
@@ -233,11 +229,11 @@ function CartButton({ active }: { active: boolean }) {
   );
 }
 
-/** избранное: сердце, число — сколько ароматов отложено; на узком телефоне — в меню */
+/** избранное: сердце, число — сколько ароматов отложено; на телефоне — в нижней панели */
 function FavButton({ active }: { active: boolean }) {
   const n = useFavorites().length;
   return (
-    <RoundLink href="/izbrannoe/" label={`Избранное: ${n}`} active={active} className="max-[399px]:hidden">
+    <RoundLink href="/izbrannoe/" label={`Избранное: ${n}`} active={active} className="max-md:hidden">
       <HeartIcon filled={n > 0} />
       <Badge n={n} />
     </RoundLink>

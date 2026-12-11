@@ -198,7 +198,7 @@ export function PerfumeCarousel({
       ref={stage}
       aria-label="Витрина ароматов"
       onKeyDown={onKey}
-      className="relative isolate h-[max(640px,100svh)] w-full overflow-hidden text-ink select-none"
+      className="relative isolate h-[max(640px,calc(100svh-var(--tabbar)))] w-full overflow-hidden text-ink select-none"
     >
       {/* витрина — 3D-сцена целиком: стол-карусель с флаконами в гипсовой ротонде (GlassRing). Низ сцены мягко
           растворяется в фоне страницы — без резкой границы со следующим разделом */}

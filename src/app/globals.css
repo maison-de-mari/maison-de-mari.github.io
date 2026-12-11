@@ -72,6 +72,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* нижняя панель вкладок на телефоне (mobile-tabbar.tsx): её высота — запас снизу страницы,
+   чтобы панель не закрывала подвал; полноэкранные блоки (витрина) вычитают её из 100svh */
+:root {
+  --tabbar: calc(4rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 48rem) {
+  :root {
+    --tabbar: 0px;
+  }
+}
+body {
+  padding-bottom: var(--tabbar);
+}
+
 :focus-visible {
   outline: 2px solid var(--color-gold);
   outline-offset: 3px;

@@ -3,6 +3,7 @@ import { Gilda_Display, Jost, Pinyon_Script, Tinos } from "next/font/google";
 import "./globals.css";
 import { SiteRelief } from "@/components/ui/relief-paper";
 import { SiteNav } from "@/components/ui/site-nav";
+import { MobileTabBar } from "@/components/ui/mobile-tabbar";
 import { Snow } from "@/components/ui/snow";
 import { HeadingSmear } from "@/components/ui/heading-smear";
 import { SiteFooter } from "@/components/ui/site-footer";
@@ -34,6 +35,8 @@ export const viewport: Viewport = {
   themeColor: "#f1efea",
   width: "device-width",
   initialScale: 1,
+  // под «чёлкой» и домашней полоской iPhone: нижняя панель берёт отступ из env(safe-area-inset-bottom)
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -53,6 +56,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         {/* подвал: гипсовый барельеф MDM, как заказать, доставка, контакты */}
         <SiteFooter />
+        {/* телефон: нижняя панель вкладок (главная, ароматы, поиск, избранное, корзина) */}
+        <MobileTabBar />
         <Snow />
         {/* корзина — панель справа, открывается из меню и из окна аромата */}
         <CartDrawer />
