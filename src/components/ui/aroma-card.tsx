@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { minSum, minUsd, type AromaWithImages } from "@/data/aromas";
 import { sum } from "@/lib/cart";
-import { photoSrc } from "@/data/photos";
+import { hoverSrc, photoSrc } from "@/data/photos";
+import { FavHeart } from "./fav-heart";
 
-/** Карточка аромата в сетках главной (семейства, бренды): фото флакона в арке, бренд, название, цена — ведёт на страницу аромата */
+/**
+ * Карточка аромата в сетках (семейства, поиск, избранное): фото флакона в арке, бренд, название, цена — ведёт на страницу аромата.
+ * При наведении флакон сменяется атмосферным снимком из постов бутика (если он есть, см. HOVER в photos.ts).
+ * Сердце в нижнем углу арки — отложить в избранное (место считаем от ширины карточки: арка 4:5 → высота 125cqw).
+ */
 
 export const priceFrom = (a: AromaWithImages) => (a.ask ? "цена по запросу" : a.usd ? `от ${minUsd(a)} $` : `от ${sum(minSum(a))}`);
 
@@ -16,21 +21,35 @@ export const plural = (n: number) => {
 };
 
 export function AromaCard({ a }: { a: AromaWithImages }) {
+  const mood = hoverSrc(a.slug);
   return (
-    <Link href={`/aromaty/${a.slug}/`} className="group block text-center">
-      <span className="relative mx-auto flex aspect-[4/5] w-full items-end justify-center overflow-hidden rounded-t-[999px] rounded-b-2xl bg-card/75 px-6 pb-6 pt-10 ring-1 ring-ink/[0.06] backdrop-blur-[2px] transition-shadow duration-500 group-hover:shadow-[0_18px_40px_-24px_rgba(90,60,25,0.5)] group-hover:ring-gold/40">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={photoSrc(a.slug)}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="max-h-full max-w-full object-contain drop-shadow-[0_14px_14px_rgba(40,25,10,.18)] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5"
-        />
-      </span>
-      <span className="mt-4 block text-[10px] font-medium uppercase tracking-[0.26em] text-gold">{a.brand}</span>
-      <span className="mt-1 block font-serif text-[19px] leading-snug">{a.name}</span>
-      <span className="mt-1 block text-[13px] text-soft">{priceFrom(a)}</span>
-    </Link>
+    <div className="group @container relative text-center">
+      <Link href={`/aromaty/${a.slug}/`} className="block focus-visible:outline-none">
+        <span className="relative mx-auto flex aspect-[4/5] w-full items-end justify-center overflow-hidden rounded-t-[999px] rounded-b-2xl bg-card/75 px-6 pb-6 pt-10 ring-1 ring-ink/[0.06] backdrop-blur-[2px] transition-shadow duration-500 group-hover:shadow-[0_18px_40px_-24px_rgba(90,60,25,0.5)] group-hover:ring-gold/40 group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-gold">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photoSrc(a.slug)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className={`max-h-full max-w-full object-contain drop-shadow-[0_14px_14px_rgba(40,25,10,.18)] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 ${mood ? "pointer-fine:group-hover:opacity-0" : ""}`}
+          />
+          {mood && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={mood}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="pointer-events-none absolute inset-0 size-full scale-[1.06] object-cover opacity-0 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-coarse:hidden group-hover:scale-100 group-hover:opacity-100"
+            />
+          )}
+        </span>
+        <span className="mt-4 block text-[10px] font-medium uppercase tracking-[0.26em] text-gold">{a.brand}</span>
+        <span className="mt-1 block font-serif text-[19px] leading-snug">{a.name}</span>
+        <span className="mt-1 block text-[13px] text-soft">{priceFrom(a)}</span>
+      </Link>
+      <FavHeart slug={a.slug} name={`${a.brand} ${a.name}`} className="absolute right-2.5 top-[calc(125cqw-3.5rem)]" />
+    </div>
   );
 }

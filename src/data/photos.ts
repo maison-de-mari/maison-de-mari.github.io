@@ -24,3 +24,34 @@ export const PHOTO = new Set<string>([
 export const photoSrc = (slug: string) => (PHOTO.has(slug) ? `${BASE}/photos/${slug}.webp` : `${BASE}/models/${slug}-front.webp`);
 /** облегчённое фото (640 px) — для полки, где флакон небольшой */
 export const thumbSrc = (slug: string) => (PHOTO.has(slug) ? `${BASE}/photos/thumb/${slug}.webp` : `${BASE}/ring/${slug}-front.webp`);
+
+/**
+ * Атмосферные фото для карточек: при наведении флакон сменяется этим снимком.
+ * Это снимки из постов бутика (public/products), обрезанные под арку 4:5: public/hover/<slug>.webp.
+ */
+export const HOVER = new Set<string>([
+  "amouage-purpose-50",
+  "bleu-de-chanel-parfum",
+  "bvlgari-le-gemme-tygar",
+  "byredo-animalique",
+  "creed-spring-flower",
+  "creed-wild-vetiver",
+  "essential-parfums-bois-imperial",
+  "gritti-tutu",
+  "guerlain-nerolia-vetiver-set",
+  "hormone-paris-this-is-not-caffeine",
+  "louis-vuitton-lv-lovers",
+  "louis-vuitton-moon-tale",
+  "maison-crivelli-cuir-infrarouge",
+  "mfk-724",
+  "orto-parisi-boccanera",
+  "parfums-de-marly-althair",
+  "phlur-vanilla-skin",
+  "reservation-riviera-californienne",
+  "tom-ford-tobacco-vanille",
+  "versace-cedrat-de-diamante",
+  "ysl-libre-berry-crush",
+  "zielinski-rozen-bergamot-green-tea-sandalwood",
+  "zielinski-rozen-tobacco-cedarwood-pepper",
+]);
+export const hoverSrc = (slug: string) => (HOVER.has(slug) ? `${BASE}/hover/${slug}.webp` : null);

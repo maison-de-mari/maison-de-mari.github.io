@@ -21,7 +21,7 @@ const FORM_KEY = "mdm-checkout";
 const EASE: [number, number, number, number] = [0.32, 0.72, 0, 1]; // как выдвижные панели iOS
 
 const BY_SLUG = new Map(aromas.map((a) => [a.slug, a]));
-const plural = (n: number, one: string, few: string, many: string) => {
+export const plural = (n: number, one: string, few: string, many: string) => {
   const d = n % 10;
   const h = n % 100;
   if (d === 1 && h !== 11) return one;
@@ -226,7 +226,7 @@ function ListStep({ items, onCheckout }: { items: CartItem[]; onCheckout: () => 
   );
 }
 
-function Row({ item: i }: { item: CartItem }) {
+export function Row({ item: i }: { item: CartItem }) {
   const a = BY_SLUG.get(i.slug);
   return (
     <motion.li
@@ -277,7 +277,7 @@ function Row({ item: i }: { item: CartItem }) {
 }
 
 /* ---------- шаг 2: оформление ---------- */
-function FormStep({ items, onDone }: { items: CartItem[]; onDone: () => void }) {
+export function FormStep({ items, onDone }: { items: CartItem[]; onDone: () => void }) {
   const [f, setF] = useState<Form>(() => {
     try {
       const raw = window.localStorage.getItem(FORM_KEY);
@@ -384,7 +384,7 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
 }
 
 /* ---------- шаг 3: готово ---------- */
-function DoneStep({ onAgain }: { onAgain: () => void }) {
+export function DoneStep({ onAgain }: { onAgain: () => void }) {
   const [text] = useState(() => {
     try {
       return window.sessionStorage.getItem("mdm-last-order") ?? "";
@@ -441,7 +441,7 @@ function DoneStep({ onAgain }: { onAgain: () => void }) {
   );
 }
 
-function TgIcon() {
+export function TgIcon() {
   return (
     <svg aria-hidden viewBox="0 0 24 24" className="relative size-4" fill="currentColor">
       <path d="M21.5 4.3 18.4 19c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L6.6 13 2 11.6c-1-.3-1-1 .2-1.5L20.1 3.2c.8-.3 1.6.2 1.4 1.1Z" />

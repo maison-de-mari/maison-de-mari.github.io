@@ -2,16 +2,30 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef } from "react";
 
 /**
  * Первый экран главной — обычная страница бутика: слева слоган, что продаём и две кнопки,
- * справа арка-ниша (как в ротонде) с кадром 3D-витрины — нажали и вошли в витрину.
+ * справа арка-ниша (как в ротонде): внутри медленно вращается стол 3D-витрины (видео-петля) — нажали и вошли в витрину.
  */
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function HomeHero({ count, brands }: { count: number; brands: number }) {
   const reduce = useReducedMotion();
+  const video = useRef<HTMLVideoElement>(null);
+  // «уменьшить движение» — стол не крутится; арка за экраном — видео на паузе (не тратим батарею)
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (reduce) {
+      v.pause();
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause()));
+    io.observe(v);
+    return () => io.disconnect();
+  }, [reduce]);
   const rise = (i: number) => ({
     initial: { opacity: 0, y: reduce ? 0 : 16 },
     animate: { opacity: 1, y: 0 },
@@ -75,14 +89,21 @@ export function HomeHero({ count, brands }: { count: number; brands: number }) {
         <Link href="/vitrina/" aria-label="Войти в 3D-витрину" className="group block">
           <span className="block rounded-t-full bg-[linear-gradient(180deg,#e2c487,#a8803f)] p-[6px] shadow-[0_40px_70px_-40px_rgba(110,80,30,0.6)]">
             <span className="relative block aspect-[4/5] overflow-hidden rounded-t-full bg-paper">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`${BASE}/home/vitrina.webp`}
-                alt="3D-витрина бутика: флаконы по кругу на мраморном столе в гипсовой ротонде"
-                fetchPriority="high"
-                decoding="async"
+              {/* стол медленно вращается: зацикленный полный оборот, записанный с 3D-витрины; при «уменьшить движение» — стоит на первом кадре */}
+              <video
+                ref={video}
+                autoPlay
+                muted
+                loop
+                playsInline
+                disablePictureInPicture
+                preload="auto"
+                poster={`${BASE}/home/vitrina-loop.webp`}
+                aria-label="3D-витрина бутика: стол с флаконами медленно вращается в гипсовой ротонде"
                 className="size-full object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-              />
+              >
+                <source src={`${BASE}/home/vitrina-loop.mp4`} type="video/mp4" />
+              </video>
               <span aria-hidden className="pointer-events-none absolute inset-[9px] rounded-t-full ring-1 ring-white/50" />
               <span className="absolute inset-x-0 bottom-5 flex justify-center">
                 <span className="inline-flex items-center gap-2 rounded-full bg-card/90 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.22em] text-ink shadow-sm ring-1 ring-ink/10 backdrop-blur-md transition-colors group-hover:text-gold">

@@ -19,6 +19,7 @@ import { PHOTO, photoSrc, thumbSrc } from "@/data/photos";
 import { DETAILS, NOTE, type Note } from "@/data/notes";
 import { MOODS, MOOD_OF, MOOD_TITLE } from "@/data/moods";
 import { cart, cartPanel, sum, useCart } from "@/lib/cart";
+import { FavHeart } from "./fav-heart";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -525,9 +526,11 @@ function AromaPage({ a, onClose }: { a: AromaWithImages; onClose: () => void }) 
           </motion.button>
           <ShareButton a={a} />
 
-          <motion.p variants={pageItem} className="text-[11px] font-medium uppercase tracking-[0.36em] text-gold">
-            {a.brand}
-          </motion.p>
+          <motion.div variants={pageItem} className="flex items-center justify-between gap-4">
+            <p className="text-[11px] font-medium uppercase tracking-[0.36em] text-gold">{a.brand}</p>
+            {/* в избранное — страница /izbrannoe */}
+            <FavHeart slug={a.slug} name={`${a.brand} ${a.name}`} className="-my-3" />
+          </motion.div>
           <RevealText as="h2" text={a.name} inView={false} ink inkTime={3} delay={0.3} className="mt-3 font-serif text-[clamp(2.4rem,4.6vw,3.6rem)] font-normal leading-[1.02] tracking-[-0.01em]" />
           {(d?.conc || d) && (
             <motion.p variants={pageItem} className="mt-2 font-serif text-[17px] italic text-soft">
