@@ -2,9 +2,9 @@ import * as THREE from "three";
 
 /**
  * Стол-карусель витрины: круглый стол, который вместе с флаконами вращается на 360°.
- * Столешница — полированный кремовый мрамор с золотыми инкрустациями: кольцо по ряду флаконов и кольцо у края.
- * Каждый флакон стоит на своей подставке: низкая мраморная шайба с золотой кромкой и мягкой тенью на столе.
- * Под столешницей — гипсовый фриз с гирляндой роз и бантов (текстура Higgsfield, бесшовная), золотые пояса, цоколь.
+ * Весь стол — матовый белый гипс, без золота: столешница с врезанными кольцами (по ряду флаконов и у края),
+ * каждый флакон на своей подставке — низкая гипсовая шайба с валиком по кромке и мягкой тенью на столе.
+ * Под столешницей — фриз с вертикальными каннелюрами (бесшовная плитка, свет запечён), гипсовые пояса, цоколь.
  * Флаконы стоят на подставках по кругу радиуса R (верх подставки — y = 0).
  *
  * Снаружи то же устройство, что у прежнего подиума: точки на круге (place / at / theta), тема (setDark),
@@ -90,16 +90,17 @@ export class TurnTable {
     const yFoot = yBody - Hd;
     const yFloor = (this.yFloor = yFoot - 0.08 - plinthH);
 
-    // мрамор столешницы: плитка ~7 единиц
+    // гипс столешницы: плитка ~7 единиц
     const tile = 7;
     this.stone = k(
-      new THREE.MeshStandardMaterial({ map: tex("/room/marble.webp", (Rt * 2) / tile, (Rt * 2) / tile), roughness: 0.22, metalness: 0, envMapIntensity: 0.85, fog: false }),
+      new THREE.MeshStandardMaterial({ map: tex("/room/plaster.webp", (Rt * 2) / tile, (Rt * 2) / tile), roughness: 0.78, metalness: 0, envMapIntensity: 0.9, fog: false }),
     );
-    this.stand = k(new THREE.MeshStandardMaterial({ map: tex("/room/marble.webp", 0.35, 0.35), roughness: 0.12, envMapIntensity: 1.15, fog: false }));
-    this.plaster = k(new THREE.MeshStandardMaterial({ color: "#efe6d8", roughness: 0.5, envMapIntensity: 1.1, fog: false }));
-    const goldM = k(new THREE.MeshStandardMaterial({ color: "#d2ad6a", metalness: 1, roughness: 0.32, fog: false }));
+    this.stand = k(new THREE.MeshStandardMaterial({ map: tex("/room/plaster.webp", 0.35, 0.35), roughness: 0.7, envMapIntensity: 1.05, fog: false }));
+    this.plaster = k(new THREE.MeshStandardMaterial({ color: "#f3f1ec", roughness: 0.75, envMapIntensity: 1.05, fog: false }));
+    // валики и пояса — тот же гипс, чуть светлее: читаются светом и тенью, не цветом
+    const bead = k(new THREE.MeshStandardMaterial({ color: "#f7f5f1", metalness: 0, roughness: 0.7, envMapIntensity: 1.1, fog: false }));
 
-    // столешница: мраморный круг, кромка вниз, золотой кант по краю
+    // столешница: гипсовый круг, кромка вниз, валик по краю
     const e = Math.min(0.08, slab * 0.35);
     mesh(new THREE.CircleGeometry(Rt - e, 192).rotateX(-Math.PI / 2).translate(0, yTop, 0), this.stone);
     const edge = [
@@ -112,24 +113,23 @@ export class TurnTable {
     ];
     mesh(new THREE.LatheGeometry(edge, 192), this.plaster);
     const torus = (r: number, y: number, t: number) => {
-      const o = mesh(new THREE.TorusGeometry(r, t, 10, 256), goldM);
+      const o = mesh(new THREE.TorusGeometry(r, t, 10, 256), bead);
       o.rotation.x = Math.PI / 2;
       o.position.y = y;
     };
     torus(Rt - e * 0.15, yTop - e * 0.4, 0.055);
     torus(Rt + 0.01, yTop - slab * 0.62, 0.035);
-    // латунные инкрустации в столешнице: по ряду флаконов (под подставками), у края и в середине.
-    // Матовая латунь, не зеркальная: на плоском столе зеркальное золото отражает тёмные места окружения и выглядит пунктиром
+    // врезанные кольца в столешнице: по ряду флаконов (под подставками), у края и в середине — чуть темнее гипса, как желобок;
     // поверх столешницы со сдвигом глубины — иначе на расстоянии кольца мерцают пунктиром (z-fighting)
-    const brass = k(new THREE.MeshStandardMaterial({ color: "#c8a464", metalness: 0.35, roughness: 0.42, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    const brass = k(new THREE.MeshStandardMaterial({ color: "#dedad2", metalness: 0, roughness: 0.85, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     const inlay = (r: number, w: number) => mesh(new THREE.RingGeometry(r - w, r + w, 320).rotateX(-Math.PI / 2).translate(0, yTop + 0.012, 0), brass);
-    inlay(R, 0.075);
-    inlay(Rt - 0.34, 0.05);
-    inlay(R * 0.62, 0.055);
+    inlay(R, 0.03);
+    inlay(Rt - 0.34, 0.025);
+    inlay(R * 0.62, 0.025);
 
-    // фриз: гипсовая гирлянда роз и бантов по кругу (бесшовная плитка 825×640)
+    // фриз: гипсовые каннелюры по кругу (бесшовная плитка 825×640)
     const C = Math.max(10, Math.round((TAU * Rb) / ((Hd * 825) / 640)));
-    this.frieze = k(new THREE.MeshStandardMaterial({ map: tex("/room/frieze.webp", C, 1), roughness: 0.62, envMapIntensity: 1.1, fog: false }));
+    this.frieze = k(new THREE.MeshStandardMaterial({ map: tex("/room/plaster-frieze.webp", C, 1), roughness: 0.75, envMapIntensity: 1.05, fog: false }));
     this.frieze.map!.wrapT = THREE.ClampToEdgeWrapping;
     const cyl = mesh(new THREE.CylinderGeometry(Rb, Rb, Hd, C * 10, 1, true), this.frieze);
     cyl.position.y = yBody - Hd / 2;
@@ -158,7 +158,7 @@ export class TurnTable {
     sh.position.y = yFloor + 0.01;
     sh.scale.set((Rb + 0.13) * 2.5, (Rb + 0.13) * 2.5, 1);
 
-    // подставки под флаконы: мраморная шайба (единичная, масштаб на флакон), золотая кромка, тень на столе
+    // подставки под флаконы: гипсовая шайба (единичная, масштаб на флакон), валик по кромке, тень на столе
     const prof = [
       new THREE.Vector2(0, 1),
       new THREE.Vector2(0.9, 1),
@@ -168,7 +168,7 @@ export class TurnTable {
       new THREE.Vector2(1.04, 0),
     ];
     this.stands = new THREE.InstancedMesh(k(new THREE.LatheGeometry(prof.reverse(), 64)), this.stand, n);
-    this.rims = new THREE.InstancedMesh(k(new THREE.TorusGeometry(1, 0.045, 10, 96)), goldM, n);
+    this.rims = new THREE.InstancedMesh(k(new THREE.TorusGeometry(1, 0.045, 10, 96)), bead, n);
     this.dot = k(new THREE.MeshBasicMaterial({ map: k(radial([[0, "rgba(60,45,35,0.4)"], [0.6, "rgba(60,45,35,0.18)"], [1, "rgba(60,45,35,0)"]])), transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     this.dots = new THREE.InstancedMesh(k(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), this.dot, n);
     this.dots.renderOrder = -1;
@@ -211,9 +211,9 @@ export class TurnTable {
     return [this.stone.color, this.stand.color, this.frieze.color, this.plaster.color, this.shadow.color, this.dot.color];
   }
 
-  /** светлая тема — кремовый мрамор и гипс; тёмная — те же камни в полутени (золото остаётся золотом) */
+  /** светлая тема — белый гипс; тёмная — тот же гипс в полутени */
   setDark(dark: boolean, instant = false) {
-    const hex = dark ? ["#6d6862", "#77726b", "#6a655f", "#5e5954", "#000000", "#000000"] : ["#ffffff", "#ffffff", "#ffffff", "#efe6d8", "#ffffff", "#ffffff"];
+    const hex = dark ? ["#6d6862", "#77726b", "#6a655f", "#5e5954", "#000000", "#000000"] : ["#ffffff", "#ffffff", "#ffffff", "#f3f1ec", "#ffffff", "#ffffff"];
     const to = hex.map((h) => new THREE.Color(h));
     const cur = this.targets();
     if (instant) {

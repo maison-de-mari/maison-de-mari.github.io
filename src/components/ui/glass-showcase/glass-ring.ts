@@ -202,8 +202,8 @@ export class GlassRing {
     this.R = Math.max(maxW * 1.05, gap / (2 * Math.sin(this.step / 2)));
     // канал воды: флаконы стоят посередине, по бокам — место для лепестков
     const dh = Math.max(...specs.map(depthOf)) * this.S;
-    // стол-карусель: мраморная столешница, у каждого флакона своя подставка; вокруг — гипсовая ротонда
-    // анизотропия 16: мрамор и фриз под острым углом остаются чёткими, без ряби
+    // стол-карусель: гипсовая столешница, у каждого флакона своя подставка; вокруг — белая гипсовая ротонда
+    // анизотропия 16: каннелюры и кольца под острым углом остаются чёткими, без ряби
     const aniso = Math.min(16, r.capabilities.getMaxAnisotropy());
     const wake = () => {
       this.force = true;
@@ -211,9 +211,9 @@ export class GlassRing {
     };
     this.living = new TurnTable({ R: this.R, half: dh + Math.max(0.75, HT * this.S * 0.22), bh: HT * this.S, n: this.n, base: this.root, aniso, onLoad: wake });
     this.scene.add(this.living.group);
-    // медальон пола: внутреннее латунное кольцо — сразу за цоколем стола, точно вокруг его оси
+    // медальон пола: внутреннее кольцо — сразу за цоколем стола, точно вокруг его оси
     const Rm = (this.living.Rt * 1.1) / MEDAL_RING;
-    // зал просторный: стол стоит посередине, между медальоном и стенами — свободный мраморный пол
+    // зал просторный: стол стоит посередине, между медальоном и стенами — свободный гипсовый пол
     this.room = new Rotunda({ Rw: this.living.Rt * 3.3, Rm, yFloor: this.living.yFloor, base: this.root, aniso, onLoad: wake });
     this.scene.add(this.room.group);
     this.scene.fog = this.room.fog;
@@ -247,8 +247,6 @@ export class GlassRing {
           this.idleT = 3;
           this.autoW = HERO_AUTO;
         }
-        // вазы с цветами (3D-модель, 1.7 МБ) — после флаконов, чтобы не задерживать витрину
-        this.room.loadUrns(`${this.root}/room/urn.glb`, wake);
       }
       this.force = true;
       this.loop();
@@ -257,7 +255,6 @@ export class GlassRing {
       queueMicrotask(() => {
         this.ev.onReady();
         this.introT = this.hero ? 20 : 0;
-        this.room.loadUrns(`${this.root}/room/urn.glb`, wake);
         this.loop();
       });
     const tload = (url: string, srgb: boolean) => {
