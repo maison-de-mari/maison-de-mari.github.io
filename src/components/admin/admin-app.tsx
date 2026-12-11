@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { aromas } from "@/data/aromas";
 import { dropLiveCache, type AromaRow, type NewsRow } from "@/lib/live";
 import { currentSession, isAdmin, myName, signIn, signOut, supabaseEnabled } from "@/lib/supabase";
@@ -14,7 +15,7 @@ import { Orders } from "./orders";
 /**
  * Админка Maison De Mari (/admin): дашборд и аналитика, заказы, ароматы, уведомления и акции.
  * База — тот же Supabase, что у BeautyBrand (таблицы mdm_*, supabase/mdm.sql); входят те же сотрудницы своими логинами
- * (таблица admins). Пока ключи базы не заданы при сборке — можно открыть демо с примерными данными (ничего не сохраняется).
+ * (таблица admins). Пока ключи базы не заданы при сборке — сразу открывается демо с примерными данными (ничего не сохраняется).
  */
 type Tab = "overview" | "orders" | "aromas" | "news";
 const TABS: { id: Tab; label: string; icon: string }[] = [
@@ -27,12 +28,14 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 type Data = { orders: Order[]; rows: AromaRow[]; news: NewsRow[]; events: Event[] };
 
 export function AdminApp() {
-  const [api, setApi] = useState<Api | null>(null);
-  const [who, setWho] = useState("");
+  // пока база не подключена — сразу открываем демо с примерными данными, без экрана входа
+  const [api, setApi] = useState<Api | null>(() => (supabaseEnabled ? null : demoApi()));
+  const [who, setWho] = useState(supabaseEnabled ? "" : "Демо");
   const [checking, setChecking] = useState(supabaseEnabled);
   const [tab, setTab] = useState<Tab>("overview");
   const [data, setData] = useState<Data | null>(null);
   const [loadErr, setLoadErr] = useState("");
+  const router = useRouter();
 
   // уже входили в этом браузере — сразу внутрь
   useEffect(() => {
@@ -81,9 +84,18 @@ export function AdminApp() {
   }, [api, load]);
 
   if (checking) return <Shell><p className="py-24 text-center text-soft">Проверяем вход…</p></Shell>;
-  if (!api) return <Shell><Login onDemo={() => { setWho("Демо"); setApi(demoApi()); }} onIn={(a, name) => { setWho(name); setApi(a); }} /></Shell>;
+  if (!api) return <Shell><Login onIn={(a, name) => { setWho(name); setApi(a); }} /></Shell>;
 
   const fresh = data?.orders.filter((o) => o.status === "new").length ?? 0;
+  const exit = () => {
+    if (!supabaseEnabled) {
+      router.push("/"); // в демо входа нет — «Выйти» просто возвращает на сайт
+      return;
+    }
+    signOut();
+    setApi(null);
+    setData(null);
+  };
 
   return (
     <div className="fixed inset-0 z-[90] flex flex-col overflow-hidden bg-[#f4f1ec] text-ink lg:flex-row">
@@ -116,11 +128,7 @@ export function AdminApp() {
           <p className="text-[13px] text-ink">{who}</p>
           <button
             type="button"
-            onClick={() => {
-              signOut();
-              setApi(null);
-              setData(null);
-            }}
+            onClick={exit}
             className="mt-1 text-[12px] text-soft underline decoration-ink/20 underline-offset-4 hover:text-ink"
           >
             Выйти
@@ -143,11 +151,7 @@ export function AdminApp() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  signOut();
-                  setApi(null);
-                  setData(null);
-                }}
+                onClick={exit}
                 className="h-10 rounded-full px-4 text-[13px] text-soft ring-1 ring-ink/10 lg:hidden"
               >
                 Выйти
@@ -180,7 +184,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return <div className="fixed inset-0 z-[90] overflow-y-auto bg-[#f4f1ec] text-ink">{children}</div>;
 }
 
-function Login({ onIn, onDemo }: { onIn: (a: Api, name: string) => void; onDemo: () => void }) {
+function Login({ onIn }: { onIn: (a: Api, name: string) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -210,8 +214,7 @@ function Login({ onIn, onDemo }: { onIn: (a: Api, name: string) => void; onDemo:
     <div className="mx-auto flex min-h-full max-w-[25rem] flex-col justify-center px-5 py-16">
       <p className="text-center font-script text-[2.2rem] leading-none text-gold">Maison De Mari</p>
       <h1 className="mt-3 text-center font-serif text-[1.9rem]">Админка</h1>
-      {supabaseEnabled ? (
-        <form onSubmit={submit} className="mt-8 space-y-4 rounded-3xl bg-card p-6 ring-1 ring-ink/[0.07]">
+      <form onSubmit={submit} className="mt-8 space-y-4 rounded-3xl bg-card p-6 ring-1 ring-ink/[0.07]">
           <label className="block text-[12px] text-soft">
             Почта
             <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required className={field} />
@@ -230,18 +233,6 @@ function Login({ onIn, onDemo }: { onIn: (a: Api, name: string) => void; onDemo:
           </button>
           <p className="text-[12px] leading-relaxed text-soft">Логины те же, что в админке BeautyBrand.</p>
         </form>
-      ) : (
-        <div className="mt-8 space-y-4 rounded-3xl bg-card p-6 text-[14px] leading-relaxed ring-1 ring-ink/[0.07]">
-          <p className="text-ink">База ещё не подключена.</p>
-          <p className="text-soft">
-            Нужны адрес проекта Supabase и публичный ключ (anon key) — тот же проект, что у BeautyBrand. После этого здесь появится вход для сотрудниц, а заказы с сайта будут сохраняться в базу.
-          </p>
-          <button type="button" onClick={onDemo} className="h-12 w-full rounded-full bg-ink text-[11px] font-medium uppercase tracking-[0.24em] text-night">
-            Открыть демо
-          </button>
-          <p className="text-[12px] text-soft">В демо — примерные данные, ничего не сохраняется.</p>
-        </div>
-      )}
     </div>
   );
 }
