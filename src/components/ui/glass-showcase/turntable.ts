@@ -4,7 +4,7 @@ import * as THREE from "three";
  * Стол-карусель витрины: круглый стол, который вместе с флаконами вращается на 360°.
  * Весь стол — матовый белый гипс, без золота: столешница с врезанными кольцами (по ряду флаконов и у края),
  * каждый флакон на своей подставке — низкая гипсовая шайба с валиком по кромке и мягкой тенью на столе.
- * Под столешницей — фриз с вертикальными каннелюрами (бесшовная плитка, свет запечён), гипсовые пояса, цоколь.
+ * Под столешницей — гипсовый фриз: по кругу повторяется магнолия с ирисами и веточками жасмина (Higgsfield), гипсовые пояса, цоколь.
  * Флаконы стоят на подставках по кругу радиуса R (верх подставки — y = 0).
  *
  * Снаружи то же устройство, что у прежнего подиума: точки на круге (place / at / theta), тема (setDark),
@@ -93,9 +93,9 @@ export class TurnTable {
     // гипс столешницы: плитка ~7 единиц
     const tile = 7;
     this.stone = k(
-      new THREE.MeshStandardMaterial({ map: tex("/room/plaster.webp", (Rt * 2) / tile, (Rt * 2) / tile), roughness: 0.78, metalness: 0, envMapIntensity: 0.9, fog: false }),
+      new THREE.MeshStandardMaterial({ map: tex("/room/stucco.webp", (Rt * 2) / tile, (Rt * 2) / tile), roughness: 0.78, metalness: 0, envMapIntensity: 0.9, fog: false }),
     );
-    this.stand = k(new THREE.MeshStandardMaterial({ map: tex("/room/plaster.webp", 0.35, 0.35), roughness: 0.7, envMapIntensity: 1.05, fog: false }));
+    this.stand = k(new THREE.MeshStandardMaterial({ map: tex("/room/stucco.webp", 0.35, 0.35), roughness: 0.7, envMapIntensity: 1.05, fog: false }));
     this.plaster = k(new THREE.MeshStandardMaterial({ color: "#f3f1ec", roughness: 0.75, envMapIntensity: 1.05, fog: false }));
     // валики и пояса — тот же гипс, чуть светлее: читаются светом и тенью, не цветом
     const bead = k(new THREE.MeshStandardMaterial({ color: "#f7f5f1", metalness: 0, roughness: 0.7, envMapIntensity: 1.1, fog: false }));
@@ -127,11 +127,11 @@ export class TurnTable {
     inlay(Rt - 0.34, 0.025);
     inlay(R * 0.62, 0.025);
 
-    // фриз: гипсовые каннелюры по кругу (бесшовная плитка 825×640)
-    const C = Math.max(10, Math.round((TAU * Rb) / ((Hd * 825) / 640)));
-    this.frieze = k(new THREE.MeshStandardMaterial({ map: tex("/room/plaster-frieze.webp", C, 1), roughness: 0.75, envMapIntensity: 1.05, fog: false }));
+    // фриз: мотив магнолии по кругу (бесшовная плитка 2048×659)
+    const C = Math.max(6, Math.round((TAU * Rb) / ((Hd * 2048) / 659)));
+    this.frieze = k(new THREE.MeshStandardMaterial({ map: tex("/room/relief-frieze.webp", C, 1), roughness: 0.75, envMapIntensity: 1.05, fog: false }));
     this.frieze.map!.wrapT = THREE.ClampToEdgeWrapping;
-    const cyl = mesh(new THREE.CylinderGeometry(Rb, Rb, Hd, C * 10, 1, true), this.frieze);
+    const cyl = mesh(new THREE.CylinderGeometry(Rb, Rb, Hd, C * 48, 1, true), this.frieze);
     cyl.position.y = yBody - Hd / 2;
     torus(Rb + 0.015, yBody + 0.01, 0.06);
     torus(Rb + 0.015, yFoot - 0.02, 0.06);

@@ -2,9 +2,9 @@ import * as THREE from "three";
 
 /**
  * Зал витрины — круглая ротонда из белого гипса, настоящая 3D-сцена вокруг стола (не картинка на фоне):
- * по кругу — стена с вертикальными каннелюрами, карнизом и цоколем (бесшовная плитка, свет запечён;
- * нарисована скриптом, без золота и лепнины), над ней — гладкая гипсовая стена;
- * пол — белая штукатурка, вокруг стола врезанные кольца медальона.
+ * по кругу — гипсовый барельеф «парфюмерных цветов» (магнолии, ирисы, жасмин, тубероза) на шероховатой штукатурке —
+ * букеты повторяются по кругу, между ними гладкая штукатурка (Higgsfield GPT Image 2.6, края сведены бесшовно);
+ * над стеной — гладкая гипсовая стена; пол — та же штукатурка, вокруг стола врезанные кольца медальона.
  * Когда стол вращается или камера спускается внутрь витрины, зал виден со всех сторон.
  *
  * Стены рисуются только изнутри (BackSide): камера снаружи ротонды видит её дальнюю половину — ближняя
@@ -12,9 +12,9 @@ import * as THREE from "three";
  */
 
 const TAU = Math.PI * 2;
-/** соотношение сторон плитки стены (ширина / высота) */
-const BAY = 1024 / 2048;
-/** внутреннее кольцо медальона (plaster-floor.webp: центр колец — центр картинки) — в долях радиуса диска */
+/** соотношение сторон плитки стены (ширина / высота): один букет с полями штукатурки */
+const BAY = 3072 / 1414;
+/** внутреннее кольцо медальона (stucco-rings.webp: центр колец — центр картинки) — в долях радиуса диска */
 export const MEDAL_RING = 0.55;
 
 export class Rotunda {
@@ -29,12 +29,15 @@ export class Rotunda {
   private plain: THREE.MeshBasicMaterial;
   private pal = { t: 1, from: [] as THREE.Color[], to: [] as THREE.Color[] };
   readonly fog: THREE.Fog;
+  /** что стоит на стене прямо напротив зрителя: промежуток между букетами (за надписью витрины) или букет */
+  private gap: boolean;
   private fogFrom = new THREE.Color();
   private fogTo = new THREE.Color();
 
-  constructor(opts: { Rw: number; Rm: number; yFloor: number; base: string; aniso: number; onLoad: () => void }) {
+  constructor(opts: { Rw: number; Rm: number; yFloor: number; base: string; aniso: number; onLoad: () => void; gap?: boolean }) {
     const { Rw, Rm, yFloor } = opts;
     this.Rw = Rw;
+    this.gap = opts.gap ?? false;
     const k = <T extends { dispose(): void }>(x: T) => (this.keep.push(x), x);
     const tex = (url: string) => {
       const t = k(new THREE.TextureLoader().load(`${opts.base}${url}`, opts.onLoad, undefined, opts.onLoad));
@@ -55,14 +58,14 @@ export class Rotunda {
     };
 
     // пол: гипс плиткой до горизонта (виден и перед срезанной стороной зала)
-    const ground = tex("/room/plaster.webp");
+    const ground = tex("/room/stucco.webp");
     ground.wrapS = ground.wrapT = THREE.RepeatWrapping;
     const Rf = Rw * 4;
     const tile = Rm * 0.9;
     ground.repeat.set((Rf * 2) / tile, (Rf * 2) / tile);
     mesh(new THREE.CircleGeometry(Rf, 96).rotateX(-Math.PI / 2).translate(0, yFloor - 0.006, 0), mat({ map: ground }));
     // медальон вокруг стола: центр колец — точно под осью стола; края плавно растворяются в полу
-    const medal = tex("/room/plaster-floor.webp");
+    const medal = tex("/room/stucco-rings.webp");
     const fade = document.createElement("canvas");
     fade.width = fade.height = 256;
     const fx = fade.getContext("2d")!;
@@ -74,32 +77,34 @@ export class Rotunda {
     fx.fillRect(0, 0, 256, 256);
     mesh(
       new THREE.CircleGeometry(Rm, 160).rotateX(-Math.PI / 2).translate(0, yFloor - 0.003, 0),
-      mat({ map: medal, alphaMap: k(new THREE.CanvasTexture(fade)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      mat({ map: medal, alphaMap: k(new THREE.CanvasTexture(fade)), alphaTest: 0.002, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
       -3,
     );
 
-    // стены: каннелюры по кругу; высоту и число плиток подгоняет fit() под кадр
-    this.wallTex = tex("/room/plaster-wall.webp");
+    // стены: букеты по кругу; высоту и число букетов подгоняет fit() под кадр
+    this.wallTex = tex("/room/relief-wall.webp");
     this.wallTex.wrapS = THREE.RepeatWrapping;
     this.wall = mesh(new THREE.CylinderGeometry(Rw, Rw, 1, 384, 1, true).translate(0, 0.5, 0), mat({ map: this.wallTex, side: THREE.BackSide }));
     this.wall.position.y = yFloor;
     // над карнизом — гладкая гипсовая стена до потолка
-    this.plain = mat({ color: "#f1efea", side: THREE.BackSide });
+    this.plain = mat({ color: "#edebe6", side: THREE.BackSide });
     this.upper = mesh(new THREE.CylinderGeometry(Rw, Rw, 1, 192, 1, true).translate(0, 0.5, 0), this.plain);
     const ceil = mesh(new THREE.CircleGeometry(Rw, 96).rotateX(Math.PI / 2), this.plain);
     ceil.position.y = yFloor + Rw * 6;
     this.upper.scale.y = Rw * 6;
     this.fit(Rw * 0.8);
 
-    this.fog = new THREE.Fog("#f3f1ec", Rw * 2, Rw * 8);
+    this.fog = new THREE.Fog("#f0eee9", Rw * 2, Rw * 8);
     this.fogTo.copy(this.fog.color);
   }
 
-  /** высота стены h (от пола до карниза): число плиток по кругу — чтобы каннелюры сохраняли пропорции */
+  /** высота стены h (от пола до верха барельефа): число букетов по кругу — чтобы букет сохранял пропорции */
   fit(h: number) {
     const n = Math.max(8, Math.min(28, Math.round((TAU * this.Rw) / (h * BAY))));
     // изнутри цилиндра картинка зеркальна — отрицательный повтор возвращает её как есть
     this.wallTex.repeat.set(-n, 1);
+    // напротив зрителя (u = 0.5, дальняя стена): стык плиток — промежуток штукатурки, середина плитки — букет
+    this.wallTex.offset.x = (n / 2 + (this.gap ? 0 : 0.5)) % 1;
     this.wall.scale.y = h;
     this.upper.position.y = this.wall.position.y + h;
   }
@@ -111,8 +116,8 @@ export class Rotunda {
   }
 
   setDark(dark: boolean, instant = false) {
-    const to = this.mats.map((m) => (m === this.plain ? new THREE.Color(dark ? "#3a3633" : "#f1efea") : new THREE.Color(dark ? "#5c5751" : "#ffffff")));
-    this.fogTo.set(dark ? "#1c1a18" : "#f3f1ec");
+    const to = this.mats.map((m) => (m === this.plain ? new THREE.Color(dark ? "#3a3633" : "#edebe6") : new THREE.Color(dark ? "#5c5751" : "#ffffff")));
+    this.fogTo.set(dark ? "#1c1a18" : "#f0eee9");
     if (instant) {
       this.mats.forEach((m, i) => m.color.copy(to[i]));
       this.fog.color.copy(this.fogTo);

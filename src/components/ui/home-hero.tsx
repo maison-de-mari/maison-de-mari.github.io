@@ -131,7 +131,7 @@ export function HomeHero({ count, brands }: { count: number; brands: number }) {
               {/* кадр витрины — пока живая не загрузилась (и если WebGL нет) */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`${BASE}/home/vitrina-loop.webp`}
+                src={`${BASE}/home/vitrina-gips.webp`}
                 alt=""
                 fetchPriority="high"
                 decoding="async"

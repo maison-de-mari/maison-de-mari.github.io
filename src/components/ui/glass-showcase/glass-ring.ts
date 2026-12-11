@@ -214,7 +214,8 @@ export class GlassRing {
     // медальон пола: внутреннее кольцо — сразу за цоколем стола, точно вокруг его оси
     const Rm = (this.living.Rt * 1.1) / MEDAL_RING;
     // зал просторный: стол стоит посередине, между медальоном и стенами — свободный гипсовый пол
-    this.room = new Rotunda({ Rw: this.living.Rt * 3.3, Rm, yFloor: this.living.yFloor, base: this.root, aniso, onLoad: wake });
+    // на витрине за надписью — промежуток между букетами, в арке на главной — букет посередине
+    this.room = new Rotunda({ Rw: this.living.Rt * 3.3, Rm, yFloor: this.living.yFloor, base: this.root, aniso, onLoad: wake, gap: !this.hero });
     this.scene.add(this.room.group);
     this.scene.fog = this.room.fog;
     this.room.setDark(getTheme() === "dark", true);

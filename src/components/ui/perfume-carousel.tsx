@@ -216,10 +216,25 @@ export function PerfumeCarousel({
         transition={{ duration: 0.4, ease: EASE }}
         className={`pointer-events-none absolute inset-x-0 z-10 px-4 text-center sm:top-24 ${children ? "top-[7.25rem]" : "top-[4.75rem]"}`}
       >
-        {/* мягкое светлое пятно за заголовком: надписи читаются поверх стен зала */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-[150%] max-w-4xl bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,color-mix(in_srgb,var(--color-paper)_80%,transparent),transparent)]" />
-        <RevealText as="p" text="Парфюмерный бутик · Ташкент" className="text-[11px] font-medium uppercase tracking-[0.32em] text-soft" stagger={0.08} />
-        <RevealText as="h1" text="Витрина ароматов" className="mt-3 font-serif text-[clamp(2.2rem,5.4vw,4.2rem)] font-light leading-none" delay={0.35} stagger={0.22} />
+        {/* заголовок — объёмные буквы из чёрного лака (картинка Higgsfield с прозрачным фоном) на гипсовой стене;
+            сам текст — для поиска и экранного чтения */}
+        <p className="sr-only">Парфюмерный бутик · Ташкент</p>
+        <h1 className="sr-only">Витрина ароматов</h1>
+        <motion.img
+          aria-hidden
+          src={`${BASE}/vitrina/title.webp`}
+          srcSet={`${BASE}/vitrina/title-1200.webp 1200w, ${BASE}/vitrina/title.webp 2400w`}
+          sizes="(min-width: 640px) min(64vw, 60rem), 92vw"
+          width={2400}
+          height={512}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+          initial={reduce ? false : { opacity: 0, y: 14, scale: 0.97, filter: "blur(6px)" }}
+          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+          transition={{ duration: 1.2, ease: EASE, delay: 0.2 }}
+          className="mx-auto h-auto w-[92vw] drop-shadow-[0_10px_14px_rgba(40,32,24,0.22)] sm:w-[min(64vw,60rem)]"
+        />
       </motion.div>
 
       </div>
