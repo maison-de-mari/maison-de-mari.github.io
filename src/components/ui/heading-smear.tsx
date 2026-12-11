@@ -300,9 +300,11 @@ export function HeadingSmear() {
       const now = performance.now();
       if (now - lastMove > QUIET) dropSmears();
       let smearing = false;
+      // холст лежит поверх всего: заголовок под открытым окном (страница аромата) рисовать нельзя — проступит сквозь окно
+      const modal = document.querySelector('[aria-modal="true"]');
       items.forEach((it) => {
         // заголовок убрали со страницы (сменился аромат) — копию тоже
-        if (!it.el.isConnected) drop(it);
+        if (!it.el.isConnected || (modal && !modal.contains(it.el))) drop(it);
         else if (it.mode === "smear") smearing = true;
         else if (now - it.t0 > it.dur * 1000) drop(it); // появился — настоящий текст на место
       });

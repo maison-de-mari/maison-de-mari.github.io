@@ -13,7 +13,12 @@ import { useLiveAroma, type LiveAroma } from "@/lib/live";
  * Сердце в нижнем углу арки — отложить в избранное (место считаем от ширины карточки: арка 4:5 → высота 125cqw).
  */
 
-export const priceFrom = (a: AromaWithImages) => (a.ask ? "цена по запросу" : a.usd ? `от ${minUsd(a)} $` : `от ${sum(minSum(a))}`);
+export const priceFrom = (a: AromaWithImages) =>
+  a.ask
+    ? "цена по запросу"
+    : a.usd
+      ? `от ${minUsd(a)} $`
+      : `от ${sum(minSum(a))}`;
 
 export const plural = (n: number) => {
   const d = n % 10;
@@ -24,7 +29,8 @@ export const plural = (n: number) => {
 };
 
 /** ссылка на аромат: у ароматов из кода — своя страница, у новых из админки — общая страница /aromat/?s=… */
-export const aromaHref = (a: LiveAroma) => (a.extra ? `/aromat/?s=${encodeURIComponent(a.slug)}` : `/aromaty/${a.slug}/`);
+export const aromaHref = (a: LiveAroma) =>
+  a.extra ? `/aromat/?s=${encodeURIComponent(a.slug)}` : `/aromaty/${a.slug}/`;
 
 export function AromaCard({ a: base }: { a: LiveAroma }) {
   // цены и наличие — с правками из админки
@@ -33,31 +39,45 @@ export function AromaCard({ a: base }: { a: LiveAroma }) {
   return (
     <div className="group @container relative text-center">
       <Link href={aromaHref(a)} className="block focus-visible:outline-none">
-        <span className="relative mx-auto flex aspect-[4/5] w-full items-end justify-center overflow-hidden rounded-t-[999px] rounded-b-2xl bg-card/75 px-6 pb-6 pt-10 ring-1 ring-ink/[0.06] backdrop-blur-[2px] transition-shadow duration-500 group-hover:shadow-[0_18px_40px_-24px_rgba(90,60,25,0.5)] group-hover:ring-gold/40 group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-gold">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={a.photo ?? photoSrc(a.slug)}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className={`max-h-full max-w-full object-contain drop-shadow-[0_14px_14px_rgba(40,25,10,.18)] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 ${mood ? "pointer-fine:group-hover:opacity-0" : ""}`}
-          />
-          {mood && (
-            // eslint-disable-next-line @next/next/no-img-element
+        <span className="relative mx-auto block aspect-[4/5] w-full rounded-t-[999px] rounded-b-2xl bg-card/75 ring-1 ring-ink/[0.06] backdrop-blur-[2px] transition-shadow duration-500 group-hover:shadow-[0_18px_40px_-24px_rgba(90,60,25,0.5)] group-hover:ring-gold/40 group-has-[a:focus-visible]:ring-2 group-has-[a:focus-visible]:ring-gold">
+          {/* Safari не берёт max-h-full от высоты, заданной пропорцией, — флакон вылезал за арку;
+              поэтому картинка лежит в рамке с явными отступами, а арку режет clip-path (overflow-hidden с радиусом Safari теряет) */}
+          <span className="absolute inset-0 [clip-path:inset(0_round_999px_999px_1rem_1rem)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={mood}
+              src={a.photo ?? photoSrc(a.slug)}
               alt=""
               loading="lazy"
               decoding="async"
-              className="pointer-events-none absolute inset-0 size-full scale-[1.06] object-cover opacity-0 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-coarse:hidden group-hover:scale-100 group-hover:opacity-100"
+              className={`absolute left-6 top-10 h-[calc(100%-4rem)] w-[calc(100%-3rem)] object-contain object-bottom drop-shadow-[0_14px_14px_rgba(40,25,10,.18)] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1.5 ${mood ? "pointer-fine:group-hover:opacity-0" : ""}`}
             />
-          )}
+            {mood && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={mood}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="pointer-events-none absolute inset-0 size-full scale-[1.06] object-cover opacity-0 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-coarse:hidden group-hover:scale-100 group-hover:opacity-100"
+              />
+            )}
+          </span>
         </span>
-        <span className="mt-4 block text-[10px] font-medium uppercase tracking-[0.26em] text-gold">{a.brand}</span>
-        <span className="mt-1 block font-serif text-[19px] leading-snug">{a.name}</span>
-        <span className="mt-1 block text-[13px] text-soft">{a.soldOut ? "нет в наличии" : priceFrom(a)}</span>
+        <span className="mt-4 block text-[10px] font-medium uppercase tracking-[0.26em] text-gold">
+          {a.brand}
+        </span>
+        <span className="mt-1 block font-serif text-[19px] leading-snug">
+          {a.name}
+        </span>
+        <span className="mt-1 block text-[13px] text-soft">
+          {a.soldOut ? "нет в наличии" : priceFrom(a)}
+        </span>
       </Link>
-      <FavHeart slug={a.slug} name={`${a.brand} ${a.name}`} className="absolute right-2.5 top-[calc(125cqw-3.5rem)]" />
+      <FavHeart
+        slug={a.slug}
+        name={`${a.brand} ${a.name}`}
+        className="absolute right-2.5 top-[calc(125cqw-3.5rem)]"
+      />
     </div>
   );
 }
