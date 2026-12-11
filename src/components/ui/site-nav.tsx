@@ -27,6 +27,7 @@ const SECTIONS: { href: string; label: string; match: (p: string) => boolean }[]
 const MOBILE_EXTRA: typeof SECTIONS = [
   { href: "/izbrannoe/", label: "Избранное", match: (p) => p.startsWith("/izbrannoe") },
   { href: "/korzina/", label: "Корзина", match: (p) => p.startsWith("/korzina") },
+  { href: "/admin/", label: "Админка", match: (p) => p.startsWith("/admin") },
 ];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -103,6 +104,14 @@ export function SiteNav() {
           <Bell path={path} />
           <FavButton active={path.startsWith("/izbrannoe")} />
           <CartButton active={path.startsWith("/korzina")} />
+          {/* вход в админку; на узком телефоне — в меню */}
+          <RoundLink href="/admin/" label="Админка" className="max-[479px]:hidden">
+            <svg aria-hidden viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="5" y="11" width="14" height="9" rx="2" />
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+              <path d="M12 15v1.5" />
+            </svg>
+          </RoundLink>
           {/* телефон: кнопка меню */}
           <button
             type="button"
