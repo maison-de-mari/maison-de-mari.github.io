@@ -2,30 +2,69 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { quality, useQuality } from "@/lib/quality";
 
 /**
  * Первый экран главной — обычная страница бутика: слева слоган, что продаём и две кнопки,
- * справа арка-ниша (как в ротонде): внутри медленно вращается стол 3D-витрины (видео-петля) — нажали и вошли в витрину.
+ * справа арка-ниша (как в ротонде): внутри живой стол 3D-витрины — сам медленно вращается, его можно крутить рукой,
+ * нажатие на флакон открывает его страницу; надпись внизу ведёт во всю витрину.
  */
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function HomeHero({ count, brands }: { count: number; brands: number }) {
   const reduce = useReducedMotion();
-  const video = useRef<HTMLVideoElement>(null);
-  // «уменьшить движение» — стол не крутится; арка за экраном — видео на паузе (не тратим батарею)
+  const router = useRouter();
+  const host = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const liteRef = useRef<((l: boolean) => void) | null>(null);
+  // режим графики сайта: на слабой видеокарте и телефоне витрина рисуется легче
+  const tier = useQuality();
+  const known = tier !== null;
+  const tierRef = useRef(tier);
   useEffect(() => {
-    const v = video.current;
-    if (!v) return;
-    if (reduce) {
-      v.pause();
-      return;
-    }
-    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause()));
-    io.observe(v);
-    return () => io.disconnect();
-  }, [reduce]);
+    tierRef.current = tier;
+  }, [tier]);
+
+  // живая витрина в арке: подгружается отдельно, когда страница уже показана; до готовности — кадр витрины
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !known) return;
+    let ring: { dispose(): void; setLite(l: boolean): void } | null = null;
+    let gone = false;
+    const start = () =>
+      import("./hero-ring").then(({ mountHeroRing, RING_SLUGS }) => {
+        if (gone) return;
+        ring = mountHeroRing(
+          el,
+          {
+            onFront: () => {},
+            // нажали на флакон — его страница
+            onPick: (i) => router.push(`/aromaty/${RING_SLUGS[i]}/`),
+            onEmpty: () => {},
+            onReady: () => setReady(true),
+            onSlow: () => quality.reportSlow(),
+          },
+          BASE,
+          tierRef.current === "lite",
+        );
+        liteRef.current = (l) => ring?.setLite(l);
+      });
+    const idle = window.requestIdleCallback?.(start, { timeout: 1500 }) ?? window.setTimeout(start, 400);
+    return () => {
+      gone = true;
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+      ring?.dispose();
+      liteRef.current = null;
+    };
+  }, [known, router]);
+  // кадры не успевали — витрина переходит на лёгкий режим без пересоздания
+  useEffect(() => {
+    if (tier) liteRef.current?.(tier === "lite");
+  }, [tier]);
   const rise = (i: number) => ({
     initial: { opacity: 0, y: reduce ? 0 : 16 },
     animate: { opacity: 1, y: 0 },
@@ -86,33 +125,35 @@ export function HomeHero({ count, brands }: { count: number; brands: number }) {
         transition={{ duration: 1.1, ease: EASE, delay: 0.25 }}
         className="mx-auto w-full max-w-[29rem] lg:max-w-[31rem]"
       >
-        <Link href="/vitrina/" aria-label="Войти в 3D-витрину" className="group block">
-          <span className="block rounded-t-full bg-[linear-gradient(180deg,#e2c487,#a8803f)] p-[6px] shadow-[0_40px_70px_-40px_rgba(110,80,30,0.6)]">
-            <span className="relative block aspect-[4/5] overflow-hidden rounded-t-full bg-paper">
-              {/* стол медленно вращается: зацикленный полный оборот, записанный с 3D-витрины; при «уменьшить движение» — стоит на первом кадре */}
-              <video
-                ref={video}
-                autoPlay
-                muted
-                loop
-                playsInline
-                disablePictureInPicture
-                preload="auto"
-                poster={`${BASE}/home/vitrina-loop.webp`}
-                aria-label="3D-витрина бутика: стол с флаконами медленно вращается в гипсовой ротонде"
-                className="size-full object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-              >
-                <source src={`${BASE}/home/vitrina-loop.mp4`} type="video/mp4" />
-              </video>
+        <div className="group">
+          <div className="rounded-t-full bg-[linear-gradient(180deg,#e2c487,#a8803f)] p-[6px] shadow-[0_40px_70px_-40px_rgba(110,80,30,0.6)]">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-t-full bg-paper">
+              {/* кадр витрины — пока живая не загрузилась (и если WebGL нет) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`${BASE}/home/vitrina-loop.webp`}
+                alt=""
+                fetchPriority="high"
+                decoding="async"
+                className={`absolute inset-0 size-full object-cover transition-opacity duration-1000 ${ready ? "opacity-0" : "opacity-100"}`}
+              />
+              {/* живой стол: сам медленно вращается, его можно крутить мышью и пальцем, нажатие на флакон — страница аромата */}
+              <div ref={host} className={`absolute inset-0 transition-opacity duration-1000 ${ready ? "opacity-100" : "opacity-0"}`} />
               <span aria-hidden className="pointer-events-none absolute inset-[9px] rounded-t-full ring-1 ring-white/50" />
-              <span className="absolute inset-x-0 bottom-5 flex justify-center">
-                <span className="inline-flex items-center gap-2 rounded-full bg-card/90 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.22em] text-ink shadow-sm ring-1 ring-ink/10 backdrop-blur-md transition-colors group-hover:text-gold">
-                  3D-витрина · покрутите стол
-                </span>
+              <span className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center">
+                <Link
+                  href="/vitrina/"
+                  className="pointer-events-auto inline-flex min-h-10 items-center gap-2 rounded-full bg-card/90 px-4 py-2 text-[11px] font-medium uppercase tracking-[0.22em] text-ink shadow-sm ring-1 ring-ink/10 backdrop-blur-md transition-colors hover:text-gold"
+                >
+                  Покрутите стол · вся витрина
+                  <svg aria-hidden viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 12h15M14 7l5 5-5 5" />
+                  </svg>
+                </Link>
               </span>
-            </span>
-          </span>
-        </Link>
+            </div>
+          </div>
+        </div>
       </motion.div>
     </section>
   );

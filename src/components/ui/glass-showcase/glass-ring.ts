@@ -161,6 +161,11 @@ export class GlassRing {
     private ev: GlassRingEvents,
     private root = "",
     private lite = false,
+    /**
+     * hero — витрина в арке на главной: тот же стол, но без появления (флаконы уже стоят),
+     * кадр как на широком экране, обрезанный по бокам (стол крупно, края уходят за арку).
+     */
+    private hero = false,
   ) {
     this.n = specs.length;
     this.slots = Math.max(3, this.n);
@@ -235,7 +240,7 @@ export class GlassRing {
     const done = () => {
       if (--pending === 0) {
         this.ev.onReady();
-        if (this.introT < 0) this.introT = 0;
+        if (this.introT < 0) this.introT = this.hero ? 20 : 0;
         // вазы с цветами (3D-модель, 1.7 МБ) — после флаконов, чтобы не задерживать витрину
         this.room.loadUrns(`${this.root}/room/urn.glb`, wake);
       }
@@ -245,7 +250,7 @@ export class GlassRing {
     if (!pending)
       queueMicrotask(() => {
         this.ev.onReady();
-        this.introT = 0;
+        this.introT = this.hero ? 20 : 0;
         this.room.loadUrns(`${this.root}/room/urn.glb`, wake);
         this.loop();
       });
@@ -296,7 +301,7 @@ export class GlassRing {
     });
 
     // «уменьшить движение» — флаконы сразу на местах
-    if (!this.alive) this.bottles.forEach((x) => (x.landed = true));
+    if (!this.alive || this.hero) this.bottles.forEach((x) => (x.landed = true));
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(host);
@@ -344,7 +349,7 @@ export class GlassRing {
     const aspect = w / h;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
-    this.portrait = aspect < 0.85;
+    this.portrait = !this.hero && aspect < 0.85;
     const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const span = this.R + HT * 0.45;
     if (this.portrait && this.n > 3) {
@@ -368,7 +373,9 @@ export class GlassRing {
       this.base.pos.set(0, HT * 0.5 + dist * 0.22, dist);
       this.base.look.set(0, HT * 0.3, 0);
     } else {
-      let dist = Math.max(span / (t * aspect) + this.R * 0.5, (HT * 1.35) / t);
+      // в арке на главной кадр строим как для экрана 1.4:1 — арка показывает его середину
+      const fa = this.hero ? Math.max(aspect, 1.4) : aspect;
+      let dist = Math.max(span / (t * fa) + this.R * 0.5, (HT * 1.35) / t);
       // широкий экран: отодвигаем камеру, пока передний флакон не окажется выше подписи внизу
       const front = new THREE.Vector3();
       for (let k = 0; k < 40; k++) {
