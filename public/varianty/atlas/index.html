@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Вариант «Атлас» · Maison De Mari</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --silk: #fbfbf8;
+    --ink: #17161a;
+    --soft: #55525c;
+    --line: #e4e2dc;
+    --crimson: #b5174b;
+    --saffron: #f2b705;
+    --emerald: #0d6b4f;
+    --indigo: #1f2e86;
+    --sky: #1d58c4;
+    --plum: #5b2a86;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--silk); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  body { font-family: Jost, "Helvetica Neue", Arial, sans-serif; font-size: 17px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--saffron); color: var(--ink); }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--crimson); outline-offset: 3px; }
+
+  /* кромка ткани: шапка */
+  .selvedge { position: sticky; top: 0; z-index: 5; background: var(--silk); border-bottom: 1px solid var(--line); }
+  .selvedge-in { max-width: 1440px; margin: 0 auto; height: 64px; padding: 0 32px; display: flex; align-items: center; gap: 40px; }
+  .logo { font-family: "Pinyon Script", cursive; font-size: 30px; text-decoration: none; line-height: 1; white-space: nowrap; }
+  .nav { display: flex; gap: 28px; font-size: 15px; }
+  .nav a { text-decoration: none; }
+  .nav a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
+  .cart { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 15px; font-weight: 500; }
+  .cart b { min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: var(--ink); color: var(--silk); font-size: 13px; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+
+  /* первый экран */
+  .intro { max-width: 1440px; margin: 0 auto; padding: 28px 32px 22px; display: grid; grid-template-columns: minmax(0, 1.3fr) auto; align-items: end; gap: 32px; }
+  h1 { font-weight: 500; font-size: clamp(40px, 4.4vw, 64px); line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
+  .lead { margin-top: 12px; max-width: 44ch; font-size: 18px; color: var(--soft); }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .filters button { border: 1px solid var(--line); background: transparent; height: 40px; padding: 0 16px; border-radius: 20px; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; transition: background .2s, border-color .2s; }
+  .filters button i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .filters button:hover { border-color: var(--ink); }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--silk); border-color: var(--ink); }
+
+  /* стена рулонов: каждый аромат — свой отрез атласа */
+  .wall { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(220px, 19vw, 280px); gap: 10px; overflow-x: auto; padding: 4px 32px 28px; scroll-snap-type: x proximity; scroll-padding: 0 32px; scrollbar-width: thin; scrollbar-color: var(--ink) var(--line); }
+  .wall::-webkit-scrollbar { height: 6px; }
+  .wall::-webkit-scrollbar-track { background: var(--line); }
+  .wall::-webkit-scrollbar-thumb { background: var(--ink); }
+  .bolt { position: relative; scroll-snap-align: start; height: clamp(500px, calc(100dvh - 262px), 660px); display: flex; flex-direction: column; justify-content: flex-end; }
+  .bolt[hidden] { display: none; }
+  .cloth { position: absolute; inset: 0 0 auto 0; height: 100%; overflow: hidden; border-radius: 2px 2px 0 0; transition: height .55s cubic-bezier(.2,.8,.2,1); }
+  .cloth canvas { width: 100%; height: 100%; display: block; }
+  /* линия отреза */
+  .cut { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed var(--silk); transform: scaleX(0); transform-origin: left; pointer-events: none; z-index: 2; }
+  .bolt.cutting .cut { animation: cut .5s cubic-bezier(.3,.7,.2,1) forwards; }
+  @keyframes cut { to { transform: scaleX(1); } }
+  .bottle { position: absolute; left: 50%; top: 16%; height: 46%; transform: translateX(-50%); filter: drop-shadow(0 18px 22px rgba(10, 8, 20, .35)); transition: transform .5s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+  .bolt:hover .bottle { transform: translateX(-50%) translateY(-8px); }
+  /* бирка, как на рулонах на базаре */
+  .tag { position: relative; z-index: 3; margin: 0 12px 12px; background: var(--silk); padding: 14px 14px 12px; border-radius: 2px; box-shadow: 0 10px 24px rgba(10, 8, 20, .22); }
+  .tag::before { content: ""; position: absolute; top: -30px; left: 50%; width: 1px; height: 30px; background: rgba(251, 251, 248, .85); }
+  .tag::after { content: ""; position: absolute; top: 8px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); }
+  .brand { font-size: 13px; color: var(--soft); margin-top: 6px; }
+  .tag h3 { font-size: 18px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; min-height: 2.4em; }
+  .ml { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+  .ml button, .ml a { height: 46px; border: 1px solid var(--ink); background: transparent; border-radius: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; font-size: 14px; font-weight: 500; text-decoration: none; transition: background .2s, color .2s; }
+  .ml button span, .ml a span { font-size: 12px; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .ml button:hover, .ml a:hover { background: var(--ink); color: var(--silk); }
+  .ml button:hover span, .ml a:hover span { color: #c9c6cf; }
+  .ml .one { grid-column: 1 / -1; }
+  .ml button.in { background: var(--ink); color: var(--silk); }
+  .ml button.in span { color: #c9c6cf; }
+  .note { margin-top: 8px; font-size: 12px; color: var(--soft); min-height: 18px; }
+  .wall-foot { max-width: 1440px; margin: 0 auto; padding: 0 32px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--soft); }
+  .go { display: flex; gap: 8px; }
+  .go button { width: 48px; height: 48px; border: 1px solid var(--ink); background: transparent; border-radius: 50%; display: grid; place-items: center; transition: background .2s, color .2s; }
+  .go button:hover { background: var(--ink); color: var(--silk); }
+  .go svg { width: 18px; height: 18px; }
+
+  /* сколько отрезать */
+  .lengths { max-width: 1440px; margin: 0 auto; padding: 120px 32px 40px; }
+  h2 { font-weight: 500; font-size: clamp(32px, 3.6vw, 52px); line-height: 1.05; letter-spacing: -0.025em; max-width: 18ch; }
+  .strips { margin-top: 48px; display: grid; gap: 14px; }
+  .strip { display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 24px; }
+  .strip-cloth { height: 86px; border-radius: 2px; overflow: hidden; }
+  .strip-cloth canvas { width: 100%; height: 100%; display: block; }
+  .strip dt { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; }
+  .strip dd { font-size: 15px; color: var(--soft); max-width: 30ch; }
+  .strip .bar { width: var(--w); }
+
+  /* как заказать */
+  .order { max-width: 1440px; margin: 0 auto; padding: 100px 32px 120px; display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: start; }
+  .order ol { list-style: none; display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .order li { padding: 22px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr; gap: 4px; }
+  .order li b { font-size: 20px; font-weight: 500; }
+  .order li span { color: var(--soft); }
+  .tg { display: inline-flex; align-items: center; height: 56px; padding: 0 28px; margin-top: 32px; background: var(--crimson); color: var(--silk); text-decoration: none; font-weight: 500; border-radius: 2px; transition: background .2s; }
+  .tg:hover { background: #95103c; }
+
+  footer { border-top: 1px solid var(--line); }
+  .foot { max-width: 1440px; margin: 0 auto; padding: 28px 32px 40px; display: flex; justify-content: space-between; align-items: center; gap: 24px; font-size: 14px; color: var(--soft); }
+  .foot .logo { color: var(--ink); font-size: 26px; }
+  .hem { height: 18px; }
+  .hem canvas { width: 100%; height: 100%; display: block; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, calc(100% + 40px)); background: var(--ink); color: var(--silk); padding: 14px 18px 14px 20px; border-radius: 2px; display: flex; gap: 18px; align-items: center; font-size: 15px; z-index: 9; transition: transform .45s cubic-bezier(.2,.8,.2,1); box-shadow: 0 12px 30px rgba(10,8,20,.3); }
+  .toast.on { transform: translate(-50%, 0); }
+  .toast a { color: var(--saffron); font-weight: 500; text-underline-offset: 4px; }
+
+  @media (max-width: 860px) {
+    .selvedge-in { padding: 0 18px; gap: 16px; height: 58px; }
+    .nav { display: none; }
+    .logo { font-size: 26px; }
+    .intro { grid-template-columns: 1fr; padding: 24px 18px 18px; gap: 18px; }
+    .lead { font-size: 16px; }
+    .filters { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px; scrollbar-width: none; }
+    .filters button { flex: none; }
+    .wall { grid-auto-columns: 72vw; padding: 4px 18px 22px; scroll-padding: 0 18px; scroll-snap-type: x mandatory; }
+    .bolt { height: min(560px, calc(100dvh - 230px)); min-height: 470px; }
+    .wall-foot { padding: 0 18px; }
+    .lengths { padding: 80px 18px 24px; }
+    .strip { grid-template-columns: 1fr; gap: 8px; }
+    .strip dd { max-width: none; }
+    .order { grid-template-columns: 1fr; gap: 24px; padding: 72px 18px 88px; }
+    .foot { flex-direction: column; align-items: flex-start; padding: 24px 18px 40px; }
+    .tg { width: 100%; justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<header class="selvedge">
+  <div class="selvedge-in">
+    <a class="logo" href="/">Maison De Mari</a>
+    <nav class="nav" aria-label="Разделы">
+      <a href="#wall">Ароматы</a>
+      <a href="#lengths">Объёмы</a>
+      <a href="#order">Как заказать</a>
+    </nav>
+    <a class="cart" href="/korzina/">Корзина <b data-cart-count>0</b></a>
+  </div>
+</header>
+
+<main>
+  <section class="intro" aria-labelledby="t">
+    <div>
+      <h1 id="t">Отрез от любого аромата</h1>
+      <p class="lead">Атлас берут отрезом, а нишевую парфюмерию у нас берут распивом: 5&nbsp;мл, 10&nbsp;мл или целый флакон.</p>
+    </div>
+    <div class="filters" role="group" aria-label="Семейства">
+      <button type="button" data-f="all" aria-pressed="true">Все <span data-n="all"></span></button>
+      <button type="button" data-f="floral"><i style="background:var(--crimson)"></i>Цветочные</button>
+      <button type="button" data-f="gourmand"><i style="background:var(--saffron)"></i>Гурманские</button>
+      <button type="button" data-f="woody"><i style="background:var(--emerald)"></i>Древесные</button>
+      <button type="button" data-f="fresh"><i style="background:var(--sky)"></i>Свежие</button>
+    </div>
+  </section>
+
+  <section id="wall" class="wall" aria-label="Ароматы"></section>
+  <div class="wall-foot"><span data-shown></span><span class="go"><button type="button" data-go="-1" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button type="button" data-go="1" aria-label="Дальше"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></span></div>
+
+  <section id="lengths" class="lengths" aria-labelledby="t2">
+    <h2 id="t2">Сколько отрезать</h2>
+    <dl class="strips">
+      <div class="strip"><div><dt>5 мл</dt><dd>Понять, ваш ли это аромат, поносить несколько дней.</dd></div><div class="strip-cloth bar" style="--w:34%"><canvas data-ikat="floral" data-seed="11"></canvas></div></div>
+      <div class="strip"><div><dt>10 мл</dt><dd>Носить без спешки и взять с собой в поездку.</dd></div><div class="strip-cloth bar" style="--w:62%"><canvas data-ikat="woody" data-seed="12"></canvas></div></div>
+      <div class="strip"><div><dt>Флакон</dt><dd>Полный флакон под заказ, цена в долларах.</dd></div><div class="strip-cloth bar" style="--w:100%"><canvas data-ikat="fresh" data-seed="13"></canvas></div></div>
+    </dl>
+  </section>
+
+  <section id="order" class="order" aria-labelledby="t3">
+    <div>
+      <h2 id="t3">Заказ уходит сообщением в Telegram</h2>
+      <a class="tg" href="https://t.me/Maisondemari" target="_blank" rel="noopener">Написать @Maisondemari</a>
+    </div>
+    <ol>
+      <li><b>Выберите объём на бирке</b><span>5 или 10 мл, у флаконов под заказ сразу ссылка в Telegram.</span></li>
+      <li><b>Откройте корзину</b><span>Проверьте объёмы и количество.</span></li>
+      <li><b>Отправьте заказ</b><span>Корзина соберёт текст заказа, его останется отправить в Telegram.</span></li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <div class="hem"><canvas data-ikat="mix" data-seed="7"></canvas></div>
+  <div class="foot">
+    <a class="logo" href="/">Maison De Mari</a>
+    <span>Парфюмерный бутик в Ташкенте · <a href="https://t.me/Maisondemari" target="_blank" rel="noopener">t.me/Maisondemari</a></span>
+    <a href="/varianty/">Все варианты</a>
+  </div>
+</footer>
+
+<div class="toast" role="status" aria-live="polite"><span data-toast></span><a href="/korzina/">В корзину</a></div>
+
+<script src="/varianty/data.js"></script>
+<script src="/varianty/mdm.js"></script>
+<script>
+(function () {
+  /* расцветки атласа по семействам: фон, затем узор от края к центру */
+  var C = { crimson: "#b5174b", saffron: "#f2b705", emerald: "#0d6b4f", indigo: "#1f2e86", sky: "#1d58c4", plum: "#5b2a86", silk: "#fbfbf8", ink: "#17161a", rust: "#a2401c", teal: "#17a3a8" };
+  var WAYS = {
+    floral:   [[C.crimson, C.saffron, C.silk, C.indigo], [C.crimson, C.silk, C.plum, C.saffron]],
+    gourmand: [[C.saffron, C.rust, C.silk, C.crimson], [C.saffron, C.crimson, C.ink, C.silk]],
+    woody:    [[C.emerald, C.saffron, C.ink, C.silk], [C.emerald, C.silk, C.crimson, C.saffron]],
+    fresh:    [[C.sky, C.silk, C.teal, C.saffron], [C.indigo, C.teal, C.silk, C.saffron]],
+    none:     [[C.plum, C.saffron, C.silk, C.crimson], [C.indigo, C.crimson, C.saffron, C.silk]],
+  };
+
+  function rnd(seed) { var s = seed % 2147483647; if (s <= 0) s += 2147483646; return function () { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; }; }
+
+  /* Икат: сначала рисуем чёткий узор, потом переносим его тонкими вертикальными нитями основы,
+     каждую со своим сдвигом. Так получаются «облачные» рваные края, как у настоящего абрбанди. */
+  function ikat(cv, way, seed) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var W = cv.width, H = cv.height, r = rnd(seed * 9973 + 17);
+    var o = document.createElement("canvas"); o.width = W; o.height = H + 40 * dpr;
+    var g = o.getContext("2d");
+    g.fillStyle = way[0]; g.fillRect(0, 0, o.width, o.height);
+    var kind = seed % 3;
+    var cols = W > 600 * dpr ? Math.max(3, Math.round(W / (150 * dpr))) : (kind === 2 ? 2 : 1 + (seed % 2));
+    var cw = W / cols;
+    if (kind === 1) {
+      /* вертикальные ступенчатые полосы */
+      for (var c = 0; c < cols; c++) {
+        var x0 = c * cw;
+        for (var y = 0; y < o.height; y += 26 * dpr) {
+          var step = (Math.sin(y / (60 * dpr) + c) + 1) * cw * 0.18;
+          g.fillStyle = way[1]; g.fillRect(x0 + cw * 0.12 + step * 0.4, y, cw * 0.76 - step * 0.8, 26 * dpr);
+          g.fillStyle = way[2]; g.fillRect(x0 + cw * 0.3 + step * 0.6, y, cw * 0.4 - step * 0.9 > 4 ? cw * 0.4 - step * 0.9 : 4, 26 * dpr);
+          g.fillStyle = way[3]; g.fillRect(x0 + cw * 0.46, y + 6 * dpr, cw * 0.08, 14 * dpr);
+        }
+      }
+    } else {
+      /* цепочка ромбов с вложенными слоями */
+      var size = cw * (kind === 2 ? 0.95 : 0.8);
+      for (var c2 = 0; c2 < cols; c2++) {
+        var cx = c2 * cw + cw / 2, off = (c2 % 2) * size * 0.55;
+        for (var cy = -size + off; cy < o.height + size; cy += size * 1.12) {
+          var layers = [[1, way[1]], [0.7, way[2]], [0.42, way[3]], [0.18, way[1]]];
+          layers.forEach(function (L) {
+            var s = size * 0.5 * L[0];
+            g.fillStyle = L[1]; g.beginPath();
+            /* ступенчатый ромб: зубцы по краю, как у ткани */
+            var n = 7;
+            for (var i = 0; i <= n; i++) { var t = i / n; g.lineTo(cx + s * t, cy - s * (1 - t) - (i % 2) * 4 * dpr); }
+            for (var j = 0; j <= n; j++) { var u = j / n; g.lineTo(cx + s * (1 - u), cy + s * u + (j % 2) * 4 * dpr); }
+            for (var k = 0; k <= n; k++) { var v = k / n; g.lineTo(cx - s * v, cy + s * (1 - v) + (k % 2) * 4 * dpr); }
+            for (var m = 0; m <= n; m++) { var q = m / n; g.lineTo(cx - s * (1 - q), cy - s * q - (m % 2) * 4 * dpr); }
+            g.closePath(); g.fill();
+          });
+        }
+      }
+    }
+    var ctx = cv.getContext("2d");
+    var thread = Math.max(2, Math.round(2 * dpr));
+    var drift = r() * 6;
+    for (var x = 0; x < W; x += thread) {
+      var dy = Math.sin(x / (34 * dpr) + drift) * 5 * dpr + (r() - 0.5) * 9 * dpr + 20 * dpr;
+      ctx.drawImage(o, x, dy, thread, H, x, 0, thread, H);
+    }
+    /* уток: еле заметные поперечные нити и блеск шёлка */
+    ctx.globalAlpha = 0.06; ctx.fillStyle = "#000";
+    for (var yy = 0; yy < H; yy += 3 * dpr) ctx.fillRect(0, yy, W, 1);
+    ctx.globalAlpha = 1;
+    var sheen = ctx.createLinearGradient(0, 0, W, 0);
+    sheen.addColorStop(0, "rgba(255,255,255,0)"); sheen.addColorStop(0.45, "rgba(255,255,255,.10)"); sheen.addColorStop(0.6, "rgba(255,255,255,0)");
+    ctx.fillStyle = sheen; ctx.fillRect(0, 0, W, H);
+  }
+  function wayOf(mood, seed) { var list = mood === "mix" ? WAYS.none : (WAYS[mood] || WAYS.none); return list[seed % list.length]; }
+
+  var lazy = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { var cv = e.target; ikat(cv, wayOf(cv.dataset.ikat, +cv.dataset.seed), +cv.dataset.seed); lazy.unobserve(cv); } });
+  }, { rootMargin: "300px" });
+
+  /* стена рулонов */
+  var wall = document.getElementById("wall");
+  var all = window.MDM;
+  var tagOf = function (a) {
+    if (a.v.length) {
+      return '<div class="ml">' + a.v.map(function (v) {
+        return '<button type="button" class="' + (a.v.length === 1 ? "one" : "") + '" data-slug="' + a.slug + '" data-l="' + v.label + '" data-p="' + v.price + '">' + MDMml(v.label) + '<span>' + MDMsum(v.price) + ' сум</span></button>';
+      }).join("") + '</div>';
+    }
+    var txt = a.brand + " " + a.name + (a.usd ? " (" + a.usd.map(function (u) { return MDMml(u.label) + " " + u.usd + " $"; }).join(", ") + ")" : "") + ": хочу заказать";
+    var sub = a.usd ? "от " + Math.min.apply(null, a.usd.map(function (u) { return u.usd; })) + " $" : "цена в Telegram";
+    return '<div class="ml"><a class="one" href="' + MDMtg(txt) + '" target="_blank" rel="noopener">Флакон под заказ<span>' + sub + '</span></a></div>';
+  };
+  wall.innerHTML = all.map(function (a, i) {
+    return '<article class="bolt" data-mood="' + (a.mood || "none") + '" data-slug="' + a.slug + '">' +
+      '<div class="cloth"><canvas data-ikat="' + (a.mood || "none") + '" data-seed="' + (i + 3) + '" aria-hidden="true"></canvas></div>' +
+      '<span class="cut" aria-hidden="true"></span>' +
+      (a.cut ? '<img class="bottle" src="' + a.cut + '" alt="" loading="' + (i < 8 ? "eager" : "lazy") + '" decoding="async">' : "") +
+      '<div class="tag"><p class="brand">' + a.brand + '</p><h3>' + a.name + '</h3>' + tagOf(a) + '<p class="note" aria-live="polite"></p></div>' +
+    '</article>';
+  }).join("");
+  wall.querySelectorAll("canvas").forEach(function (cv) { lazy.observe(cv); });
+  document.querySelectorAll("canvas[data-ikat]:not(#wall canvas)").forEach(function (cv) { lazy.observe(cv); });
+
+  /* отрез: линия проходит по ткани на высоте выбранного объёма, ткань под ней уходит */
+  var toast = document.querySelector(".toast"), tt = document.querySelector("[data-toast]"), timer;
+  wall.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-slug]"); if (!b) return;
+    var bolt = b.closest(".bolt"), a = all.find(function (x) { return x.slug === b.dataset.slug; });
+    MDMcart.add(b.dataset.slug, b.dataset.l, +b.dataset.p);
+    b.classList.add("in");
+    var share = b.dataset.l === "5 ml" ? 0.5 : 0.78;
+    var cut = bolt.querySelector(".cut"), cloth = bolt.querySelector(".cloth");
+    cut.style.top = (share * 100) + "%";
+    bolt.classList.remove("cutting"); void bolt.offsetWidth; bolt.classList.add("cutting");
+    setTimeout(function () { cloth.style.height = (share * 100) + "%"; }, 420);
+    bolt.querySelector(".note").textContent = "Отрезано " + MDMml(b.dataset.l) + ", лежит в корзине";
+    tt.textContent = a.brand + " " + a.name + ", " + MDMml(b.dataset.l);
+    toast.classList.add("on"); clearTimeout(timer); timer = setTimeout(function () { toast.classList.remove("on"); }, 3200);
+  });
+
+  /* семейства */
+  var shown = document.querySelector("[data-shown]");
+  document.querySelector('[data-n="all"]').textContent = all.length;
+  function filter(f) {
+    var n = 0;
+    wall.querySelectorAll(".bolt").forEach(function (el) { var on = f === "all" || el.dataset.mood === f; el.hidden = !on; if (on) n++; });
+    shown.textContent = n + " " + (n % 10 === 1 && n % 100 !== 11 ? "аромат" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "аромата" : "ароматов");
+    wall.scrollTo({ left: 0 });
+    wall.querySelectorAll(".bolt:not([hidden]) canvas").forEach(function (cv) { if (!cv.width || cv.width === 300) lazy.observe(cv); });
+  }
+  document.querySelector(".filters").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll(".filters button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    filter(b.dataset.f);
+  });
+  filter("all");
+
+  /* кнопки: на рулон влево и вправо */
+  document.querySelectorAll("[data-go]").forEach(function (btn) {
+    btn.addEventListener("click", function () { var step = wall.querySelector(".bolt:not([hidden])"); wall.scrollBy({ left: (+btn.dataset.go) * ((step ? step.offsetWidth : 260) + 10) * 3, behavior: "smooth" }); });
+  });
+})();
+</script>
+</body>
+</html>

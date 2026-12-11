@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Вариант «Пояс» · Maison De Mari</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;800&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --face: #eceeec;
+    --ink: #161718;
+    --soft: #55595c;
+    --band: #b8005c;
+    --band-deep: #8c0046;
+    --on: #ffffff;
+    --on-soft: #ffd9ea;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--face); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  body { font-family: Onest, "Helvetica Neue", Arial, sans-serif; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  ::selection { background: var(--band); color: var(--on); }
+  a { color: inherit; text-underline-offset: 4px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .band :focus-visible { outline-color: var(--on); }
+
+  /* обложка: почти пустое поле, на нём один флакон */
+  .sleeve { position: relative; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+  .top { position: relative; z-index: 4; display: flex; align-items: center; gap: 28px; height: 68px; padding: 0 36px; }
+  .logo { font-family: "Pinyon Script", cursive; font-size: 30px; text-decoration: none; line-height: 1; }
+  .top nav { display: flex; gap: 24px; font-size: 15px; margin-left: auto; }
+  .top nav a { text-decoration: none; }
+  .top nav a:hover { text-decoration: underline; }
+  .cart { text-decoration: none; font-weight: 600; font-size: 15px; display: inline-flex; gap: 8px; align-items: center; }
+  .cart b { min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: var(--band); color: var(--on); display: inline-grid; place-items: center; font-size: 13px; }
+
+  .face { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; padding: 0 36px; }
+  .pick { position: relative; z-index: 3; padding-bottom: 34px; max-width: 520px; }
+  .pick .brand { font-size: 15px; color: var(--soft); }
+  .pick h2 { font-size: clamp(34px, 3.6vw, 54px); font-weight: 800; line-height: 1; letter-spacing: -0.035em; margin-top: 2px; }
+  .pick p.d { margin-top: 12px; color: var(--soft); max-width: 44ch; min-height: 3em; }
+  .buy { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .buy button, .buy a { height: 52px; padding: 0 20px; border-radius: 26px; border: 1.5px solid var(--ink); background: transparent; display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; text-decoration: none; transition: background .2s, color .2s, border-color .2s; }
+  .buy button span, .buy a span { font-weight: 400; color: var(--soft); transition: color .2s; }
+  .buy button:hover, .buy a:hover { background: var(--ink); color: var(--face); }
+  .buy button:hover span, .buy a:hover span { color: #c8cbcd; }
+  .buy button.in { background: var(--band); border-color: var(--band); color: var(--on); }
+  .buy button.in span { color: var(--on-soft); }
+  .post { display: inline-block; margin-top: 14px; font-size: 14px; color: var(--soft); }
+  .stage { position: absolute; inset: 0 0 -60px 0; pointer-events: none; z-index: 1; }
+  .stage img { position: absolute; left: 64%; bottom: 22px; height: min(62vh, 580px); transform: translateX(-50%) translateY(10px); opacity: 0; transition: opacity .35s ease, transform .6s cubic-bezier(.2,.8,.2,1); filter: drop-shadow(0 26px 30px rgba(20, 22, 24, .22)); }
+  .stage img.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* пояс: плотная полоса со всем каталогом поверх обложки */
+  .band { position: relative; z-index: 2; background: var(--band); color: var(--on); display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr) 56px; transform: translateY(0); transition: transform .55s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -8px 30px rgba(110, 0, 55, .2); }
+  .band.slide { transform: translateY(22px); }
+  .band .head { padding: 22px 24px 22px 36px; border-right: 1px solid rgba(255,255,255,.28); display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+  .band h1 { font-size: 30px; font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; }
+  .band .head p { font-size: 14px; color: var(--on-soft); }
+  .credits { list-style: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(176px, 1fr); column-gap: 0; overflow-x: auto; padding: 14px 10px 14px 14px; scrollbar-width: thin; scrollbar-color: var(--on) var(--band-deep); }
+  .credits li { min-width: 0; }
+  .credits button { width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 10px; border-radius: 3px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; line-height: 1.2; transition: background .15s, color .15s; }
+  .credits .b { grid-column: 1; grid-row: 1; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--on-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .credits .n { grid-column: 1 / -1; grid-row: 2; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .credits .p { grid-column: 2; grid-row: 1; font-size: 11.5px; color: var(--on-soft); white-space: nowrap; }
+  .credits button:hover { background: var(--band-deep); }
+  .credits button[aria-pressed="true"] { background: var(--on); color: var(--band); }
+  .credits button[aria-pressed="true"] .b, .credits button[aria-pressed="true"] .p { color: var(--band-deep); }
+  .spine { writing-mode: vertical-rl; border-left: 1px solid rgba(255,255,255,.28); display: grid; place-items: center; font-weight: 800; font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--on); }
+
+  .after { max-width: 1440px; margin: 0 auto; padding: 120px 36px 100px; display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+  .after h2 { font-size: clamp(30px, 3.4vw, 48px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; max-width: 15ch; }
+  .after dl { display: grid; border-top: 1.5px solid var(--ink); }
+  .after dl div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 18px 0; border-bottom: 1px solid #cfd2d0; }
+  .after dt { font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }
+  .after dd { color: var(--soft); }
+  .tg { display: inline-flex; align-items: center; height: 56px; padding: 0 28px; margin-top: 28px; border-radius: 28px; background: var(--band); color: var(--on); text-decoration: none; font-weight: 600; transition: background .2s; }
+  .tg:hover { background: var(--band-deep); }
+  footer { border-top: 1.5px solid var(--ink); }
+  .foot { max-width: 1440px; margin: 0 auto; padding: 22px 36px 36px; display: flex; justify-content: space-between; align-items: center; gap: 20px; font-size: 14px; color: var(--soft); }
+  .foot .logo { color: var(--ink); font-size: 26px; }
+
+  @media (max-width: 960px) {
+    .top { padding: 0 18px; height: 58px; } .top nav { display: none; } .cart { margin-left: auto; } .logo { font-size: 26px; }
+    .face { grid-template-columns: 1fr; padding: 0 18px; min-height: 0; }
+    .stage { position: relative; inset: auto; height: 46dvh; min-height: 300px; order: -1; margin: 0 -18px; }
+    .stage img { left: 50%; bottom: 0; height: 92%; }
+    .pick { padding: 10px 0 22px; }
+    .pick p.d { display: none; }
+    .buy { gap: 6px; } .buy button, .buy a { flex: 1 1 0; justify-content: center; padding: 0 12px; gap: 6px; white-space: nowrap; font-size: 14px; }
+    .band { grid-template-columns: 1fr; }
+    .band .head { padding: 18px 18px 6px; border-right: 0; }
+    .band h1 { font-size: 24px; }
+    .credits { grid-template-rows: repeat(4, auto); grid-auto-columns: 62vw; padding: 8px 8px 16px; }
+    .spine { display: none; }
+    .after { grid-template-columns: 1fr; gap: 28px; padding: 72px 18px 72px; }
+    .after dl div { grid-template-columns: 96px 1fr; }
+    .tg { width: 100%; justify-content: center; }
+    .foot { flex-direction: column; align-items: flex-start; padding: 22px 18px 36px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="sleeve">
+  <header class="top">
+    <a class="logo" href="/">Maison De Mari</a>
+    <nav aria-label="Разделы"><a href="#list">Ароматы</a><a href="#order">Как заказать</a></nav>
+    <a class="cart" href="/korzina/">Корзина <b data-cart-count>0</b></a>
+  </header>
+
+  <section class="face" aria-live="polite">
+    <div class="pick">
+      <p class="brand" data-brand></p>
+      <h2 data-name></h2>
+      <p class="d" data-desc></p>
+      <div class="buy" data-buy></div>
+      <a class="post" data-post target="_blank" rel="noopener">Пост с фото в канале</a>
+    </div>
+    <div class="stage" aria-hidden="true"><img alt="" data-a class="on" src="/models/louis-vuitton-moon-tale-front.webp"><img alt="" data-b src="/models/louis-vuitton-moon-tale-front.webp"></div>
+  </section>
+
+  <section class="band" id="list" aria-labelledby="t">
+    <div class="head">
+      <h1 id="t">Распив нишевой парфюмерии в&nbsp;Ташкенте</h1>
+      <p>5 и 10 мл от любого аромата. Флаконы под заказ. Выберите аромат на поясе.</p>
+    </div>
+    <ul class="credits" data-credits></ul>
+    <div class="spine" aria-hidden="true">Maison De Mari</div>
+  </section>
+</div>
+
+<section class="after" id="order" aria-labelledby="t2">
+  <div>
+    <h2 id="t2">Заказ уходит сообщением в Telegram</h2>
+    <a class="tg" href="https://t.me/Maisondemari" target="_blank" rel="noopener">Написать @Maisondemari</a>
+  </div>
+  <dl>
+    <div><dt>5 мл</dt><dd>Понять, ваш ли это аромат.</dd></div>
+    <div><dt>10 мл</dt><dd>Носить без спешки, взять в поездку.</dd></div>
+    <div><dt>Флакон</dt><dd>Полный флакон под заказ, цена в долларах.</dd></div>
+    <div><dt>Корзина</dt><dd>Соберёт текст заказа, останется отправить его @Maisondemari.</dd></div>
+  </dl>
+</section>
+
+<footer>
+  <div class="foot">
+    <a class="logo" href="/">Maison De Mari</a>
+    <span>Парфюмерный бутик в Ташкенте · <a href="https://t.me/Maisondemari" target="_blank" rel="noopener">t.me/Maisondemari</a></span>
+    <a href="/varianty/">Все варианты</a>
+  </div>
+</footer>
+
+<script src="/varianty/data.js"></script>
+<script src="/varianty/mdm.js"></script>
+<script>
+(function () {
+  var all = window.MDM.filter(function (a) { return a.cut; });
+  var $ = function (s) { return document.querySelector(s); };
+  var priceOf = function (a) {
+    if (a.v.length) return "от " + MDMsum(Math.min.apply(null, a.v.map(function (v) { return v.price; })));
+    if (a.usd) return "от " + Math.min.apply(null, a.usd.map(function (u) { return u.usd; })) + " $";
+    return "Telegram";
+  };
+  var list = $("[data-credits]");
+  list.innerHTML = all.map(function (a, i) {
+    return '<li><button type="button" data-i="' + i + '" aria-pressed="false"><span class="b">' + a.brand + '</span><span class="n">' + a.name + '</span><span class="p">' + priceOf(a) + '</span></button></li>';
+  }).join("");
+
+  var imgs = [$("[data-a]"), $("[data-b]")], front = 0, cur = -1, first = true;
+  var desc = function (s) { return s.replace(/\s+[—–]\s+/g, ": "); };
+  function show(i, slide) {
+    if (i === cur) return; cur = i;
+    var a = all[i];
+    if (first) { first = false; imgs[0].src = a.cut; } else {
+    var next = imgs[1 - front];
+    next.onload = function () { next.classList.add("on"); imgs[front].classList.remove("on"); front = 1 - front; };
+    next.src = a.cut; }
+    $("[data-brand]").textContent = a.brand;
+    $("[data-name]").textContent = a.name;
+    $("[data-desc]").textContent = desc(a.d);
+    var post = $("[data-post]");
+    if (a.post) { post.hidden = false; post.href = "https://t.me/Maisondemari/" + a.post; } else post.hidden = true;
+    var buy = $("[data-buy]");
+    if (a.v.length) {
+      buy.innerHTML = a.v.map(function (v) {
+        var inCart = MDMcart.has(a.slug, v.label);
+        return '<button type="button" class="' + (inCart ? "in" : "") + '" data-l="' + v.label + '" data-p="' + v.price + '">' + (inCart ? "В корзине " : "") + MDMml(v.label) + ' <span>' + MDMsum(v.price) + ' сум</span></button>';
+      }).join("");
+    } else {
+      var txt = a.brand + " " + a.name + ": хочу заказать флакон";
+      buy.innerHTML = (a.usd || [null]).map(function (u) {
+        return '<a href="' + MDMtg(u ? txt + " " + u.label : txt) + '" target="_blank" rel="noopener">Флакон ' + (u ? MDMml(u.label) + ' <span>' + u.usd + ' $</span>' : '<span>цена в Telegram</span>') + '</a>';
+      }).join("");
+    }
+    list.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", +b.dataset.i === i ? "true" : "false"); });
+    if (slide) { var band = $(".band"); band.classList.add("slide"); setTimeout(function () { band.classList.remove("slide"); }, 260); }
+  }
+  list.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(+b.dataset.i, true); });
+  /* на компьютере достаточно навести */
+  if (matchMedia("(hover: hover)").matches) list.addEventListener("pointerover", function (e) { var b = e.target.closest("button"); if (b) show(+b.dataset.i, false); });
+  $("[data-buy]").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var a = all[cur];
+    MDMcart.add(a.slug, b.dataset.l, +b.dataset.p);
+    b.classList.add("in"); b.firstChild.textContent = "В корзине " + MDMml(b.dataset.l) + " ";
+  });
+  show(0, false);
+})();
+</script>
+</body>
+</html>
